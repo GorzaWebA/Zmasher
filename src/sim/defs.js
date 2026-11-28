@@ -4,8 +4,9 @@
 export const TICK = 1 / 20;
 
 export const PEOPLE = {
-  civ: { wander: 2.1, walk: 5.4, run: 7.6, sight: 34, panicRadius: 18, separation: 2.6 },
-  shuffler: { hp: 100, speed: 4.6, sight: 22, reach: 1.7, bite: 1.0, bash: 14, label: 'Shuffler' },
+  // Running people tire: a panicked sprint lasts `stamina` seconds, then they drop to `spent` until they recover.
+  civ: { wander: 2.1, walk: 4.4, run: 7.4, spent: 3.6, stamina: 6, recover: 0.4, sight: 34, panicRadius: 18, separation: 2.6 },
+  shuffler: { hp: 100, speed: 5.0, sight: 22, reach: 1.7, bite: 1.0, bash: 14, label: 'Shuffler' },
   bolter: { hp: 55, speed: 8.9, sight: 40, reach: 1.7, bite: 0.8, bash: 9, label: 'Bolter' },
   lump: { hp: 430, speed: 3.4, sight: 18, reach: 2.2, bite: 1.4, bash: 52, label: 'Lump' },
   turnTime: 3.4,
