@@ -17,15 +17,15 @@ export const ZNAMES = ['shuffler', 'bolter', 'lump'];
 
 // place: 'roof' = a building edge facing a street, 'street' = on a walkable cell, 'span' = across a street, 'any' = roof or street
 export const UNITS = {
-  wardens:  { cost: 340, place: 'roof', hp: 260, range: 72, reload: 0.95, dmg: 34, acc: 0.78, noise: 90, frame: 'wide', key: '1' },
-  longwatch:{ cost: 410, place: 'roof', hp: 70, range: 236, reload: 2.4, dmg: 125, acc: 0.93, noise: 160, frame: 'wide', key: '2' },
-  hotbox:   { cost: 515, place: 'street', hp: 320, range: 88, reload: 0.17, dmg: 15, acc: 0.6, heatPerShot: 6.5, cool: 17, noise: 120, frame: 'square', key: '3' },
-  mortar:   { cost: 620, place: 'any', hp: 120, range: 330, minRange: 44, reload: 4.6, flight: 2.1, blast: 16, dmg: 135, spot: 80, noise: 200, frame: 'wide', key: '4' },
-  mines:    { cost: 180, place: 'street', hp: 1, count: 3, spacing: 7, trigger: 3.8, blast: 11, dmg: 230, frame: 'square', key: '5' },
-  charge:   { cost: 95, place: 'street', hp: 1, blast: 19, dmg: 420, frame: 'square', key: '6' },
-  shelter:  { cost: 260, place: 'roof', hp: 420, capacity: 95, frame: 'square', key: '7' },
-  barricade:{ cost: 70, place: 'span', hp: 380, maxSpan: 44, frame: 'square', key: '8' },
-  gate:     { cost: 135, place: 'span', hp: 300, maxSpan: 44, frame: 'square', key: '9' },
+  wardens:  { cost: 340, place: 'roof', hp: 260, range: 72, reload: 0.95, dmg: 34, acc: 0.78, noise: 90, frame: 'wide', key: '2' },
+  longwatch:{ cost: 410, place: 'roof', hp: 70, range: 236, reload: 2.4, dmg: 125, acc: 0.93, noise: 160, frame: 'wide', key: '3' },
+  hotbox:   { cost: 515, place: 'street', hp: 320, range: 88, reload: 0.17, dmg: 15, acc: 0.6, heatPerShot: 6.5, cool: 17, noise: 120, frame: 'square', key: '4' },
+  mortar:   { cost: 620, place: 'any', hp: 120, range: 330, minRange: 44, reload: 4.6, flight: 2.1, blast: 16, dmg: 135, spot: 80, noise: 200, frame: 'wide', key: '5' },
+  mines:    { cost: 180, place: 'street', hp: 1, count: 3, spacing: 7, trigger: 3.8, blast: 11, dmg: 230, frame: 'square', key: '8' },
+  charge:   { cost: 95, place: 'street', hp: 1, blast: 19, dmg: 420, frame: 'square', key: '9' },
+  shelter:  { cost: 260, place: 'roof', hp: 420, capacity: 95, frame: 'square', key: '1' },
+  barricade:{ cost: 70, place: 'span', hp: 380, maxSpan: 44, frame: 'square', key: '6' },
+  gate:     { cost: 135, place: 'span', hp: 300, maxSpan: 44, frame: 'square', key: '7' },
 };
 export const UNIT_ORDER = ['shelter', 'wardens', 'longwatch', 'hotbox', 'mortar', 'barricade', 'gate', 'mines', 'charge'];
 

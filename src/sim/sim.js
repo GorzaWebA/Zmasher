@@ -51,7 +51,7 @@ export class Sim {
     this.zlist = new Int32Array(cap); this.zcount = 0;
 
     this.population = pop;
-    this.stats = { infected: 0, killedZ: 0, ownFire: 0, drowned: 0, shots: 0, bridgesLost: 0, gatesBreached: 0, unitsLost: 0, abilitiesUsed: 0, sheltered: 0, spent: [0, 0], undo: 0 };
+    this.stats = { infected: 0, killedZ: 0, ownFire: 0, drowned: 0, shots: 0, bridgesLost: 0, gatesBreached: 0, unitsLost: 0, abilitiesUsed: 0, sheltered: 0, spent: [0, 0], killsBy: {} };
     this.timeline = [];
     this.snapshots = [];
     this.infectionPoints = [];
@@ -744,6 +744,7 @@ export class Sim {
     if (this.hp[i] <= 0) {
       this.kind[i] = K.DEAD;
       this.stats.killedZ++;
+      this.stats.killsBy[src] = (this.stats.killsBy[src] || 0) + 1;
       this.fx.push({ k: 'down', x: this.x[i], y: this.y[i], src });
     }
   }
@@ -1136,7 +1137,7 @@ export class Sim {
       state, reason, time: this.time, survivors: c.alive, sheltered: c.sheltered, population: this.population,
       rate: c.alive / this.population, ownFire: this.stats.ownFire, unspent,
       score: state === 'won' ? Math.max(0, Math.round(base * this.scoreMul)) : 0,
-      stats: { ...this.stats },
+      stats: { ...this.stats, killsBy: { ...this.stats.killsBy }, spent: this.stats.spent.slice() },
     };
     this.event(state === 'won' ? 'won' : 'lost.' + reason, { rate: Math.round(c.alive / this.population * 100), time: this.time }, null, null, state === 'won' ? 'good' : 'bad');
   }
