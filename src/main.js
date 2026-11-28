@@ -369,6 +369,32 @@ class App {
   }
 }
 
+// Hooks for tools/shots.mjs: apply a scripted plan and fast-forward a run. Not reachable from the UI.
+App.prototype.debugPlan = function (strategy = 'balanced', variant = 1) {
+  const s = this.session;
+  if (!s) return 0;
+  const plan = autoPlan(s.map, s.grid, s.mission, s.outbreaks, strategy, variant, s.mods.budgetMul || 1);
+  s.loadPlan(plan);
+  this.screen?.refresh?.();
+  return s.placements.length;
+};
+App.prototype.debugAdvance = function (seconds, calls = true) {
+  const sim = this.session?.sim;
+  if (!sim) return null;
+  const end = sim.time + seconds;
+  while (sim.state === 'running' && sim.time < end) { sim.step(); if (calls) autoCallIns(sim); }
+  return sim.state;
+};
+App.prototype.debugFindWin = function (cityIndex, strategies = ['balanced', 'sensible', 'turtle'], variants = 6) {
+  for (const st of strategies) for (let v = 1; v <= variants; v++) {
+    this.openCity(cityIndex);
+    this.debugPlan(st, v);
+    this.screen.go();
+    if (this.debugAdvance(900) === 'won') return `${st}:${v}`;
+  }
+  return null;
+};
+
 const app = new App();
 window.zmasher = app;
 app.boot().catch(err => {

@@ -12,7 +12,7 @@ export const CITIES = [
   },
   {
     id: 'kessel', name: 'Kessel Junction', map: { seed: 'Kessel Junction', style: 'junction', w: 1150, h: 800 },
-    population: 880, sites: 2, casesPerSite: 8, mix: { bolter: 0.1 }, budget: 3560, timeLimit: 480, failBelow: 0.35,
+    population: 880, sites: 2, casesPerSite: 7, mix: { bolter: 0.07 }, budget: 3560, timeLimit: 480, failBelow: 0.35,
     bands: [0.58, 0.74], units: ['shelter', 'wardens', 'longwatch', 'hotbox', 'mortar', 'barricade', 'gate', 'mines', 'charge'], abilities: { lowpass: 1, drop: 1, blanket: 1, rotor: 1 },
   },
   {

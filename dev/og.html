@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><title>og</title>
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>
+body{margin:0;width:1200px;height:630px;overflow:hidden;background:#2a2724;font-family:Overpass,sans-serif}
+canvas{position:absolute;left:0;top:0}
+.card{position:absolute;left:46px;top:46px;bottom:46px;width:430px;background:#E9E2CF;border:2px solid #1D1B18;border-left:10px solid #1D1B18;padding:34px 34px 28px;box-sizing:border-box;display:flex;flex-direction:column}
+.f{font:700 13px Overpass;letter-spacing:.08em;color:#6E685B;display:flex;justify-content:space-between}
+h1{font:800 104px/.86 "Big Shoulders Stencil Display";margin:18px 0 10px;color:#1D1B18}
+.s{font:700 22px Overpass;margin:0 0 16px}
+.t{font:400 17px/1.45 "Courier Prime";color:#1D1B18;margin:0}
+.b{margin-top:auto;font:700 13px Overpass;letter-spacing:.06em;color:#6E685B;text-transform:uppercase}
+</style>
+<canvas id="c"></canvas>
+<div class="card"><div class="f"><span>FORM ZM-83</span><span>REVISED 1983</span></div><h1>ZMASHER</h1><p class="s">Municipal Outbreak Procedure</p><p class="t">One allocation. One city plan. One night. Place the shelters, sound the siren, and see if the plan holds.</p><p class="b">Plays in the browser · works offline</p></div>
+<script type="module">
+import { generateCity } from '../src/map/citygen.js';
+import { buildGrid } from '../src/map/grid.js';
+import { drawMap } from '../src/render/mapdraw.js';
+await document.fonts.load('700 10px Overpass');
+const map = generateCity({ seed: 'Lissau-on-Wend', style: 'river', w: 1100, h: 780 });
+const grid = buildGrid(map);
+const c = document.getElementById('c'); c.width = 1200; c.height = 630;
+const ctx = c.getContext('2d');
+ctx.fillStyle = '#2a2724'; ctx.fillRect(0, 0, 1200, 630);
+ctx.setTransform(1.25, 0, 0, 1.25, 1200 - map.core.x * 1.25 - 330, 315 - map.core.y * 1.25);
+drawMap(ctx, map, grid);
+ctx.setTransform(1, 0, 0, 1, 0, 0);
+document.title = 'ready';
+</script>

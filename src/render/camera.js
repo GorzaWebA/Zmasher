@@ -18,8 +18,11 @@ export class Camera {
   fit(margin = 30, instant = false) {
     const b = this.bounds, ins = this.insets;
     const vw = this.w - ins.left - ins.right, vh = this.h - ins.top - ins.bottom;
-    const z = Math.min((vw - margin) / (b.x1 - b.x0), (vh - margin) / (b.y1 - b.y0));
-    this.minZoom = z * 0.85;
+    const zw = (vw - margin) / (b.x1 - b.x0), zh = (vh - margin) / (b.y1 - b.y0);
+    // Phones fill the screen and let you pan; fitting a whole sheet there makes everything unreadable.
+    const phone = Math.min(this.w, this.h) < 520;
+    const z = phone ? Math.min(Math.max(zw, zh), Math.min(zw, zh) * 1.8) : Math.min(zw, zh);
+    this.minZoom = Math.min(zw, zh) * 0.85;
     this.tzoom = z;
     this.tx = (b.x0 + b.x1) / 2 - (ins.left - ins.right) / 2 / z;
     this.ty = (b.y0 + b.y1) / 2 - (ins.top - ins.bottom) / 2 / z;

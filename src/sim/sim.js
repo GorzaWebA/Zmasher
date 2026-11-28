@@ -13,6 +13,8 @@ const CALM = 0, ALERT = 1;
 const STEP = 10;
 const WALL_BASH_COST = 230;
 const POST_PULL = 140;
+// People waiting at a post spread over the streets within this field distance of it (about 5 cells).
+const GATHER = 52;
 
 export class Sim {
   constructor({ map, grid, mission: baseMission, plan = { placements: [] }, mods = {}, mutators = [] }) {
@@ -518,7 +520,7 @@ export class Sim {
         dir = this.fieldDir(H.field, c, -1, i);
       } else if (this.hasShelter && this.cField[c] !== INF) {
         // Arrived at an armed post: wait there instead of piling onto the same cell.
-        if (this.cField[c] <= POST_PULL + STEP && this.cField[c] >= POST_PULL && !panic) { this.vx[i] *= 0.8; this.vy[i] *= 0.8; this.separate(i, dt); continue; }
+        if (this.cField[c] <= POST_PULL + GATHER && this.cField[c] >= POST_PULL && !panic) { this.vx[i] *= 0.8; this.vy[i] *= 0.8; this.separate(i, dt, 0.6); continue; }
         dir = this.fieldDir(this.cField, c, -1, i);
       } else if (dz !== INF) {
         dir = this.fieldDir(dField, c, 1, i);
@@ -558,7 +560,7 @@ export class Sim {
     }
   }
 
-  separate(i, dt) {
+  separate(i, dt, push = 0.35) {
     const { x, y, kind, hash } = this;
     const R = PEOPLE.civ.separation;
     let sx = 0, sy = 0, cnt = 0;
@@ -569,10 +571,10 @@ export class Sim {
       const d2 = ex * ex + ey * ey;
       if (d2 >= R * R) return false;
       if (d2 < 1e-6) { sx += (i & 1) - 0.5; sy += (j & 1) - 0.5; } else { const d = Math.sqrt(d2); sx += ex / d * (R - d); sy += ey / d * (R - d); }
-      return ++cnt > 8;
+      return ++cnt > 12;
     });
     if (cnt) {
-      const nx = x[i] + sx * 0.35, ny = y[i] + sy * 0.35;
+      const nx = x[i] + sx * push, ny = y[i] + sy * push;
       if (this.pass[cellAt(this.grid, nx, ny)]) { x[i] = nx; y[i] = ny; }
     }
     void dt;

@@ -24,6 +24,7 @@ export function has(key) { return key in en; }
 // Thin space as thousands separator, as typed on the forms.
 export function fmt(n) {
   if (!Number.isFinite(n)) return String(n);
+  if (!Number.isInteger(n) && Math.abs(n) < 100) return String(Math.round(n * 10) / 10);
   const neg = n < 0, s = String(Math.round(Math.abs(n)));
   return (neg ? '-' : '') + s.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 }

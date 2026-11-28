@@ -210,6 +210,9 @@ export class Renderer {
     if (d && Math.abs(d.zoom - z) / z < 0.3) ctx.drawImage(d.canvas, d.x0, d.y0, d.w, d.h);
 
     const sim = view.sim;
+    // Screen the base plan back under the overprint, as thematic maps do, so people read at any zoom.
+    const veil = view.veil ?? (sim || view.replay ? 0.42 : view.ghosts ? 0.22 : 0);
+    if (veil) { ctx.fillStyle = rgba(PAL.paper, veil); ctx.fillRect(0, 0, this.map.w, this.map.h); }
     if (sim && this.heatAny) { ctx.globalAlpha = 0.9; ctx.drawImage(this.hatchLayer, 0, 0, this.map.w, this.map.h); ctx.globalAlpha = 1; }
     this.fx.drawUnder(ctx, z);
 
@@ -345,7 +348,7 @@ export class Renderer {
   drawUnitSymbols(view) {
     const units = view.units || [];
     const { ctx } = this;
-    const S = view.symbolPx || 22;
+    const S = view.symbolPx || Math.max(13, Math.min(24, 9 + 13 * this.cam.zoom));
     for (const u of units) {
       if (u.alive === false) continue;
       if (u.type === 'mines' || ((u.type === 'barricade' || u.type === 'gate') && view.selectedId !== u.id && !view.showSpans)) continue;
@@ -385,18 +388,20 @@ export class Renderer {
     const z = this.cam.zoom;
     const { n, kind, x, y, px, py, vx, vy, sub } = sim;
     const small = z < 1.1;
+    const cs = Math.max(2.8, 2.4 / z), ch = cs / 2;
+    const zr = Math.max(1, 1.5 / z / 1.75);
     const civ = new Path2D(), ticks = new Path2D(), zed = new Path2D(), half = new Path2D(), turnRing = new Path2D();
     for (let i = 0; i < n; i++) {
       const k = kind[i];
       if (k === K.DEAD || k === K.SHELTERED) continue;
       const ix = px[i] + (x[i] - px[i]) * a, iy = py[i] + (y[i] - py[i]) * a;
       if (k === K.CIV) {
-        if (small) civ.rect(ix - 1.4, iy - 1.4, 2.8, 2.8);
+        if (small) civ.rect(ix - ch, iy - ch, cs, cs);
         else { civ.moveTo(ix + 1.5, iy); civ.arc(ix, iy, 1.5, 0, TAU); }
         const sp2 = vx[i] * vx[i] + vy[i] * vy[i];
         if (sp2 > 36) { const s = Math.sqrt(sp2); ticks.moveTo(ix - vx[i] / s * 2, iy - vy[i] / s * 2); ticks.lineTo(ix - vx[i] / s * 4.6, iy - vy[i] / s * 4.6); }
       } else if (k === K.ZOMBIE) {
-        const r = sub[i] === 2 ? 2.6 : sub[i] === 1 ? 1.5 : 1.75;
+        const r = (sub[i] === 2 ? 2.6 : sub[i] === 1 ? 1.5 : 1.75) * zr;
         zed.moveTo(ix + r, iy); zed.arc(ix, iy, r, 0, TAU);
         if (sub[i] === 1) { const s = Math.hypot(vx[i], vy[i]) || 1; zed.rect(ix - vx[i] / s * 3.2 - 0.5, iy - vy[i] / s * 3.2 - 0.5, 1, 1); }
       } else if (k === K.TURNING) {
@@ -433,9 +438,10 @@ export class Renderer {
     const { ctx } = this;
     const z = this.cam.zoom;
     const p = new Path2D();
-    if (z < 1.1) for (let i = 0; i < ghosts.length; i += 2) p.rect(ghosts[i] - 1.3, ghosts[i + 1] - 1.3, 2.6, 2.6);
+    const gs = Math.max(2.6, 2.2 / z);
+    if (z < 1.1) for (let i = 0; i < ghosts.length; i += 2) p.rect(ghosts[i] - gs / 2, ghosts[i + 1] - gs / 2, gs, gs);
     else for (let i = 0; i < ghosts.length; i += 2) { p.moveTo(ghosts[i] + 1.5, ghosts[i + 1]); p.arc(ghosts[i], ghosts[i + 1], 1.5, 0, TAU); }
-    if (z < 1.1) { ctx.fillStyle = rgba(PAL.ink, 0.62); ctx.fill(p); }
+    if (z < 1.1) { ctx.fillStyle = rgba(PAL.ink, 0.5); ctx.fill(p); }
     else { ctx.fillStyle = PAL.paper; ctx.fill(p); ctx.strokeStyle = PAL.graphite; ctx.lineWidth = Math.max(0.7, 1 / z); ctx.stroke(p); }
   }
 

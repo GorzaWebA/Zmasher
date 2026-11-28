@@ -27,6 +27,7 @@ export function drawMap(ctx, map, grid, opts = {}) {
   if (!art) { art = {}; artCache.set(grid, art); }
 
   ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
   ctx.fillStyle = PAL.paper2;
   ctx.fillRect(0, 0, W, H);
 

@@ -40,8 +40,9 @@ export class GameScreen {
   }
 
   insets() {
-    const narrow = innerWidth < 700;
-    return { top: narrow ? 120 : 20, bottom: (narrow ? 76 : 84), left: 0, right: 0 };
+    const portrait = innerWidth < 520;
+    const short = innerHeight < 500;
+    return { top: portrait ? 150 : short ? 0 : 20, bottom: portrait ? 76 + 58 : short ? 64 : 84, left: 0, right: 0 };
   }
 
   unmount() {
@@ -72,7 +73,7 @@ export class GameScreen {
     }, s === 0 ? h('span', { html: symbolSVG('speedPause') }) : `${s}×`)));
     const menuBtn = button(h('span', { html: symbolSVG('menu') }), () => this.openMenu(), { cls: 'icon-btn ghost', title: t('hud.menu') });
     menuBtn.setAttribute('aria-label', t('hud.menu'));
-    const el = sheet({ cls: 'alloc', title: t('hud.allocation'), head: [menuBtn], body: [num, of, officers, speed] });
+    const el = sheet({ cls: 'alloc', title: t('hud.allocation'), head: [menuBtn], body: [num, of, officers] });
     root.append(el);
     Object.assign(this.els, { alloc: el, num, of, officers, speed });
   }
@@ -104,6 +105,7 @@ export class GameScreen {
       end.append(undo, redo, go);
     } else {
       const ids = s.abilityIds();
+      end.append(this.els.speed);
       scroll.append(h('div.tool-group', null, t('hud.callin')));
       if (!ids.length) scroll.append(h('div.tool', { style: { minWidth: '160px', cursor: 'default' } }, h('span.nm', null, t('ab.none'))));
       for (const id of ids) scroll.append(this.toolButton(id, ABILITIES[id].key, true));
@@ -578,6 +580,7 @@ export class GameScreen {
     els.of.textContent = t('hud.of', { n: fmt(s.budget[s.officer]) });
     if (els.officers) [...els.officers.children].forEach((b, i) => b.classList.toggle('on', i === s.officer));
     els.speed.style.display = s.phase === 'run' ? '' : 'none';
+    els.alloc.classList.toggle('quiet', s.phase === 'run');
     [...els.speed.children].forEach((b, i) => b.classList.toggle('on', i === s.speedIndex));
     if (s.phase === 'plan') {
       for (const [id, el] of Object.entries(this.toolEls)) {
