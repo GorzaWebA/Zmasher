@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>map dev</title>
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>body{margin:0;background:#333}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module">
+import { generateCity } from '../src/map/citygen.js';
+import { buildGrid } from '../src/map/grid.js';
+import { drawMap } from '../src/render/mapdraw.js';
+const q = new URLSearchParams(location.search);
+const seed = q.get('seed') || 'Tarnholm', style = q.get('style') || 'river';
+const w = +(q.get('w') || 1200), h = +(q.get('h') || 840), s = +(q.get('s') || 1.5);
+await document.fonts.load('700 10px Overpass');
+const map = generateCity({ seed, style, w, h });
+const grid = buildGrid(map);
+const c = document.getElementById('c');
+c.width = w * s; c.height = h * s;
+const ctx = c.getContext('2d');
+ctx.scale(s, s);
+drawMap(ctx, map, grid);
+document.title = 'ready';
+</script>
