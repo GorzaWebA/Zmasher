@@ -538,6 +538,19 @@ export class GameScreen {
     setTimeout(() => this.app.showResults(this.s), this.app.reduced ? 300 : 1300);
   }
 
+  // Reuses the three tally cells; rebuilding DOM five times a second costs real frames on phones.
+  setTally(rows) {
+    const el = this.els.tally;
+    if (el.children.length !== rows.length) el.replaceChildren(...rows.map(() => h('div', null, h('span.micro'), h('b'))));
+    rows.forEach(([cls, label, value], i) => {
+      const d = el.children[i];
+      d.className = cls;
+      if (d.firstChild.textContent !== label) d.firstChild.textContent = label;
+      const v = String(value);
+      if (d.lastChild.textContent !== v) d.lastChild.textContent = v;
+    });
+  }
+
   refresh() {
     const s = this.s, els = this.els;
     if (!els?.num) return;
@@ -546,10 +559,7 @@ export class GameScreen {
     if (s.phase === 'plan' || !sim) {
       els.big.textContent = fmt(pop);
       els.bigLabel.textContent = t('hud.population');
-      els.tally.replaceChildren(
-        h('div.bad', null, h('span.micro', null, t('hud.cases')), h('b', null, fmt(s.outbreaks.reduce((a, o) => a + o.count, 0)))),
-        h('div', null, h('span.micro', null, t('hud.sites')), h('b', null, s.outbreaks.length)),
-        h('div', null, h('span.micro', null, t('hud.dawn')), h('b', null, clock(s.mission.timeLimit))));
+      this.setTally([['bad', t('hud.cases'), fmt(s.outbreaks.reduce((a, o) => a + o.count, 0))], ['', t('hud.sites'), s.outbreaks.length], ['', t('hud.dawn'), clock(s.mission.timeLimit)]]);
       els.bar.style.display = 'none';
       els.clk.style.display = 'none';
       els.threat.querySelector('h2').textContent = `${s.map.name} · ${t('hud.planning')}`;
@@ -557,10 +567,7 @@ export class GameScreen {
       const c = sim.lastCounts || sim.counts();
       els.big.textContent = fmt(c.civ);
       els.bigLabel.textContent = t('hud.out');
-      els.tally.replaceChildren(
-        h('div.safe', null, h('span.micro', null, t('hud.sheltered')), h('b', null, fmt(c.sheltered))),
-        h('div.bad', null, h('span.micro', null, t('hud.cases')), h('b', null, fmt(c.z + c.turning))),
-        h('div', null, h('span.micro', null, t('hud.lost')), h('b', null, fmt(Math.max(0, pop - c.civ - c.sheltered)))));
+      this.setTally([['safe', t('hud.sheltered'), fmt(c.sheltered)], ['bad', t('hud.cases'), fmt(c.z + c.turning)], ['', t('hud.lost'), fmt(Math.max(0, pop - c.civ - c.sheltered))]]);
       const total = sim.n;
       const bars = els.bar.children;
       bars[0].style.width = (c.civ / total * 100) + '%';
@@ -595,7 +602,8 @@ export class GameScreen {
         if (!a) continue;
         const def = ABILITIES[id];
         const total = (s.mission.abilities?.[id] || 0) + sim.rules.extraCharges + (s.mods.charges?.[id] || 0);
-        el._cost.replaceChildren(...Array.from({ length: total }, (_, k) => h(`i${k < a.charges ? '.on' : ''}`)));
+        const sig = `${total}:${a.charges}`;
+        if (el._sig !== sig) { el._sig = sig; el._cost.replaceChildren(...Array.from({ length: total }, (_, k) => h(`i${k < a.charges ? '.on' : ''}`))); }
         el._dial.style.transform = `scaleY(${a.cd > 0 && a.charges > 0 ? a.cd / def.cooldown : 0})`;
         el.classList.toggle('spent', a.charges <= 0);
         el.classList.toggle('broke', a.charges <= 0);

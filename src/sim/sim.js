@@ -331,7 +331,7 @@ export class Sim {
     if (this.fieldsDirty) { this.solveZombieField(); this.solveDangerField(); this.solveCivField(); this.solveHoldFields(); this.fieldsDirty = false; }
     else if (phase === 0) this.solveZombieField();
     else if (phase === 4) this.solveDangerField();
-    else if (phase === 7) this.solveCivField();
+    else if (this.tick % 20 === 7) this.solveCivField();
     else if (this.tick % 40 === 13) this.solveHoldFields();
 
     this.slow.fill(1);

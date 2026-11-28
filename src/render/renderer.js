@@ -42,7 +42,7 @@ export class Renderer {
     this.heat = new Float32Array(grid.cols * grid.rows);
     this.heatCanvas = makeCanvas(grid.cols, grid.rows);
     this.heatImg = this.heatCanvas.getContext('2d').createImageData(grid.cols, grid.rows);
-    const hs = Math.min(1.4, Math.sqrt(2.2e6 / (map.w * map.h)));
+    const hs = Math.min(0.9, Math.sqrt(0.9e6 / (map.w * map.h)));
     this.hatchScale = hs;
     this.hatchLayer = makeCanvas(Math.ceil(map.w * hs), Math.ceil(map.h * hs));
     this.hatchTile = hatchTile(PAL.infection, Math.max(3, Math.round(3.2 * hs)));
@@ -64,7 +64,23 @@ export class Renderer {
     this.drawSheet(ctx);
     drawMap(ctx, map, this.grid, { destroyedBridges: this.destroyed });
     this.base = c;
+    // Mip levels: downscaling a 7-megapixel plan every frame is what makes phones stutter.
+    this.mips = [c];
+    let src = c;
+    for (let k = 0; k < 2; k++) {
+      const m = makeCanvas(Math.ceil(src.width / 2), Math.ceil(src.height / 2));
+      const g = m.getContext('2d');
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(src, 0, 0, m.width, m.height);
+      this.mips.push(m); src = m;
+    }
     this.detail = null;
+  }
+
+  baseFor(devicePxPerUnit) {
+    let pick = this.mips[0];
+    for (let k = 0; k < this.mips.length; k++) if (this.baseScale / 2 ** k >= devicePxPerUnit * 0.9) pick = this.mips[k];
+    return pick;
   }
 
   // The map sheet: paper margin, neat line, grid references, title, scale bar, north point.
@@ -188,12 +204,25 @@ export class Renderer {
     hctx.globalCompositeOperation = 'source-over';
   }
 
+  // Drops resolution a step when frames run long, and climbs back when there is headroom.
+  adapt(dt) {
+    this.frameAvg = (this.frameAvg ?? 16) * 0.95 + dt * 1000 * 0.05;
+    this.adaptClock = (this.adaptClock || 0) + dt;
+    if (this.adaptClock < 2) return;
+    this.adaptClock = 0;
+    const steps = [2, 1.5, 1.25, 1];
+    const i = steps.indexOf(this.dprCap);
+    if (this.frameAvg > 26 && i < steps.length - 1) { this.dprCap = steps[i + 1]; this.resize(); }
+    else if (this.frameAvg < 14 && i > 0 && steps[i - 1] <= (window.devicePixelRatio || 1)) { this.dprCap = steps[i - 1]; this.resize(); }
+  }
+
   draw(view, dt) {
     this.time += dt;
+    this.adapt(dt);
     const now = performance.now();
     this.cam.update(dt);
     this.fx.update(dt);
-    if (view.sim) this.updateHeat(view.sim, dt * (view.speed || 1));
+    if (view.sim) this.updateHeat(view.sim, dt * Math.min(2, view.speed || 1));
     this.maybeBuildDetail(dt);
     if (now < this.hitStopUntil) return;
     const { ctx, cam, dpr } = this;
@@ -205,7 +234,7 @@ export class Renderer {
     ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * cam.ox, dpr * cam.oy);
     const M = SHEET_MARGIN;
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(this.base, -M, -M, this.map.w + 2 * M, this.map.h + 2 * M);
+    ctx.drawImage(this.baseFor(z * dpr), -M, -M, this.map.w + 2 * M, this.map.h + 2 * M);
     const d = this.detail;
     if (d && Math.abs(d.zoom - z) / z < 0.3) ctx.drawImage(d.canvas, d.x0, d.y0, d.w, d.h);
 
