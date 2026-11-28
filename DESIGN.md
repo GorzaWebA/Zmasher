@@ -128,6 +128,8 @@ Tooltips state what is not obvious: numbers, counters, and when the thing is a b
 
 Everything has a proper name. Nothing is "Level 1", "Tower 2", "Zombie Type A".
 
+**Crowd rule**: alerted people head for the nearest shelter with room. When none is reachable they head for the nearest armed post (Wardens' Post, Hotbox, Long Watch) and wait under the guns. This is how a defensive line pulls a horde onto itself, and why placing guns is also placing people.
+
 **Your units** (structures and crews)
 - Wardens' Post: a garrison that holds a building and shoots from it.
 - Long Watch: sniper team on a roof.

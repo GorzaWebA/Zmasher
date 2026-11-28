@@ -1,0 +1,14 @@
+{
+  "name": "zmasher",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Horde-defence strategy on a printed city plan. Static site, no build step.",
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.mjs 8123",
+    "test": "node --test tests/*.test.mjs",
+    "balance": "node tools/balance.mjs",
+    "shots": "node tools/shots.mjs"
+  },
+  "license": "MIT"
+}

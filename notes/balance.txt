@@ -1,0 +1,40 @@
+Zmasher balance run, 2026-11-28T21:05, 4 variants per scripted strategy
+
+city               strategy   runs  won   avg saved  bands(1/2/3)  avg time  ms/tick
+Tarnholm           none          2    0     76.6%    0/0/0            360s  0.47
+Tarnholm           random        2    1     66.5%    0/0/1            139s  0.70
+Tarnholm           turtle        4    1     51.1%    0/0/1            283s  0.48
+Tarnholm           sensible      4    2     75.8%    0/0/2            221s  0.44
+Tarnholm           balanced      4    3     80.8%    0/0/3            148s  0.43
+
+Lissau-on-Wend     none          2    0     40.2%    0/0/0            390s  0.61
+Lissau-on-Wend     random        2    0     34.9%    0/0/0            261s  0.86
+Lissau-on-Wend     turtle        4    2     65.5%    0/0/2            185s  0.61
+Lissau-on-Wend     sensible      4    2     66.1%    0/0/2            210s  0.62
+Lissau-on-Wend     balanced      4    4     99.1%    0/0/4             86s  0.54
+
+Kessel Junction    none          2    0     34.7%    0/0/0            320s  0.72
+Kessel Junction    random        2    0     33.3%    0/0/0            245s  0.99
+Kessel Junction    turtle        4    0     34.9%    0/0/0            378s  0.62
+Kessel Junction    sensible      4    1     48.6%    0/0/1            389s  0.62
+Kessel Junction    balanced      4    0     43.7%    0/0/0            379s  0.63
+
+Marrowgate         none          2    0     34.8%    0/0/0            303s  0.80
+Marrowgate         random        2    0     34.8%    0/0/0            219s  1.07
+Marrowgate         turtle        4    0     34.1%    0/0/0            369s  0.66
+Marrowgate         sensible      4    2     65.4%    0/0/2            238s  0.73
+Marrowgate         balanced      4    0     32.0%    0/0/0            362s  0.64
+
+Vrana Heights      none          2    0     34.9%    0/0/0            311s  0.87
+Vrana Heights      random        2    1     52.8%    0/0/1            334s  1.17
+Vrana Heights      turtle        4    0     31.2%    0/0/0            317s  0.82
+Vrana Heights      sensible      4    2     65.2%    0/0/2            278s  0.85
+Vrana Heights      balanced      4    1     50.0%    0/0/1            283s  0.80
+
+Greater Ostmark    none          2    0     34.9%    0/0/0            383s  1.12
+Greater Ostmark    random        2    1     61.7%    0/0/1            409s  1.49
+Greater Ostmark    turtle        4    0     32.2%    0/0/0            299s  1.11
+Greater Ostmark    sensible      4    1     49.3%    0/0/1            343s  1.13
+Greater Ostmark    balanced      4    0     33.5%    0/0/0            324s  1.11
+
+Wall time 127 s.

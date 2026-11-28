@@ -2,7 +2,7 @@ import { Rng } from '../core/rng.js';
 import { SpatialHash } from '../core/spatial.js';
 import { distToSeg } from '../core/geom.js';
 import { FieldSolver, INF, stepCell } from './fields.js';
-import { PEOPLE, UNITS, ABILITIES, STEER, TICK, ZNAMES, SCORE } from './defs.js';
+import { PEOPLE, UNITS, ABILITIES, STEER, TICK, ZNAMES, SCORE, ROOF_BASH } from './defs.js';
 import { T, CELL, isWalkableTerrain } from '../map/grid.js';
 import { cellAt, cellCenter, resolvePlan, streetNameAt } from './placement.js';
 import { pickOutbreaks, spawnCivilians } from './mission.js';
@@ -12,12 +12,13 @@ export const K = { CIV: 0, ZOMBIE: 1, TURNING: 2, DEAD: 3, SHELTERED: 4 };
 const CALM = 0, ALERT = 1;
 const STEP = 10;
 const WALL_BASH_COST = 230;
+const POST_PULL = 140;
 
 export class Sim {
   constructor({ map, grid, mission: baseMission, plan = { placements: [] }, mods = {}, mutators = [] }) {
     const { mission, rules, scoreMul } = applyMutators(baseMission, mutators);
     this.map = map; this.grid = grid; this.mission = mission; this.rules = rules; this.scoreMul = scoreMul; this.mods = mods;
-    this.rng = new Rng('sim:' + (mission.seed ?? map.seed) + ':' + mutators.join(','));
+    this.rng = new Rng('sim:' + (mission.seed ?? map.seed) + ':' + mutators.join(',') + (mission.variant ? ':' + mission.variant : ''));
     this.tick = 0; this.time = 0; this.state = 'running'; this.endReason = null;
     const { cols, rows } = grid;
     this.cols = cols; this.rows = rows;
@@ -361,7 +362,7 @@ export class Sim {
     for (const t of this.troops) { src.push(cellAt(this.grid, t.x, t.y)); dist.push(0); }
     for (const u of this.units) {
       if (!u.alive) continue;
-      if (u.type === 'shelter' && u.occ > 0) { src.push(u.door); dist.push(90); }
+      if (u.type === 'shelter' && u.occ > 0) { src.push(u.door); dist.push(260); }
       else if (u.type === 'wardens' || u.type === 'hotbox' || u.type === 'longwatch' || u.type === 'mortar') {
         const c = cellAt(this.grid, u.x, u.y);
         const c2 = this.walkable[c] ? c : this.nearestWalkable(c);
@@ -392,10 +393,16 @@ export class Sim {
       if (mineCells.has(c)) cost += 60;
       cEnter[c] = cost;
     }
-    const src = [];
-    for (const u of this.units) if (u.alive && u.type === 'shelter' && u.occ < u.cap) src.push(u.door);
+    // Shelters first; failing that, people run toward armed posts and gather under the guns.
+    const src = [], dist = [];
+    for (const u of this.units) if (u.alive && u.type === 'shelter' && u.occ < u.cap) { src.push(u.door); dist.push(0); }
+    for (const u of this.units) {
+      if (!u.alive || !(u.type === 'wardens' || u.type === 'hotbox' || u.type === 'longwatch')) continue;
+      const c = this.nearestWalkable(cellAt(this.grid, u.x, u.y));
+      if (c >= 0) { src.push(c); dist.push(POST_PULL); }
+    }
     this.hasShelter = src.length > 0;
-    this.solver.solve(this.cField, cEnter, src, null);
+    this.solver.solve(this.cField, cEnter, src, dist);
   }
 
   solveHoldFields() {
@@ -510,6 +517,8 @@ export class Sim {
         if (d < STEER.holdKeep && !panic) { this.vx[i] *= 0.85; this.vy[i] *= 0.85; this.separate(i, dt); continue; }
         dir = this.fieldDir(H.field, c, -1, i);
       } else if (this.hasShelter && this.cField[c] !== INF) {
+        // Arrived at an armed post: wait there instead of piling onto the same cell.
+        if (this.cField[c] <= POST_PULL + STEP && this.cField[c] >= POST_PULL && !panic) { this.vx[i] *= 0.8; this.vy[i] *= 0.8; this.separate(i, dt); continue; }
         dir = this.fieldDir(this.cField, c, -1, i);
       } else if (dz !== INF) {
         dir = this.fieldDir(dField, c, 1, i);
@@ -632,7 +641,7 @@ export class Sim {
           if (u && u.alive && u.type !== 'shelter') { this.bash(near, Z.bash * dt, i); if (Math.hypot(u.x - x[i], u.y - y[i]) < 7) continue; }
         }
         const door = this.doorOf[c];
-        if (door >= 0) { const s = this.unitById(door); if (s && s.alive && s.occ > 0) { this.bash(door, Z.bash * dt, i); continue; } }
+        if (door >= 0) { const s = this.unitById(door); if (s && s.alive && s.occ > 0) { this.bash(door, Z.bash * UNITS.shelter.doorBash * dt, i); continue; } }
       }
       dx += rng.range(-0.25, 0.25); dy += rng.range(-0.25, 0.25);
       this.moveAgent(i, dx, dy, Z.speed * rules.zSpeed, dt, 0.2);
@@ -671,9 +680,9 @@ export class Sim {
   bash(unitId, amount, by) {
     const u = this.unitById(unitId);
     if (!u || !u.alive) return;
-    u.hp -= amount;
+    u.hp -= u.block >= 0 && u.type !== 'shelter' ? amount * ROOF_BASH : amount;
     u.flash = 0.15;
-    if (!u.bashLogged && u.hp < u.maxHp * 0.5 && (u.type === 'gate' || u.type === 'barricade' || u.type === 'shelter')) {
+    if (!u.bashLogged && u.hp < u.maxHp * (u.type === 'shelter' ? 0.92 : 0.6) && (u.type === 'gate' || u.type === 'barricade' || u.type === 'shelter')) {
       u.bashLogged = true;
       this.event('underAttack.' + u.type, { street: u.street, name: u.name }, u.x, u.y, 'warn');
     }
@@ -695,7 +704,7 @@ export class Sim {
         if (this.kind[i] !== K.SHELTERED || this.timer[i] !== u.id) continue;
         this.x[i] = u.doorX + this.rng.range(-3, 3); this.y[i] = u.doorY + this.rng.range(-3, 3);
         this.px[i] = this.x[i]; this.py[i] = this.y[i];
-        if (this.rng.chance(0.6)) { this.kind[i] = K.TURNING; this.timer[i] = PEOPLE.turnTime * this.rng.range(0.5, 1.2); this.stats.infected++; this.infectionPoints.push(this.x[i], this.y[i], this.time); }
+        if (this.rng.chance(0.45)) { this.kind[i] = K.TURNING; this.timer[i] = PEOPLE.turnTime * this.rng.range(0.5, 1.2); this.stats.infected++; this.infectionPoints.push(this.x[i], this.y[i], this.time); }
         else { this.kind[i] = K.CIV; this.cstate[i] = ALERT; this.timer[i] = this.rng.range(0, 6.28); }
         this.stats.sheltered--;
       }

@@ -12,22 +12,22 @@ export const CITIES = [
   },
   {
     id: 'kessel', name: 'Kessel Junction', map: { seed: 'Kessel Junction', style: 'junction', w: 1150, h: 800 },
-    population: 880, sites: 2, casesPerSite: 9, mix: { bolter: 0.1 }, budget: 3170, timeLimit: 420, failBelow: 0.35,
+    population: 880, sites: 2, casesPerSite: 8, mix: { bolter: 0.1 }, budget: 3560, timeLimit: 480, failBelow: 0.35,
     bands: [0.58, 0.74], units: ['shelter', 'wardens', 'longwatch', 'hotbox', 'mortar', 'barricade', 'gate', 'mines', 'charge'], abilities: { lowpass: 1, drop: 1, blanket: 1, rotor: 1 },
   },
   {
     id: 'marrowgate', name: 'Marrowgate', map: { seed: 'Marrowgate', style: 'port', w: 1200, h: 840 },
-    population: 1040, sites: 3, casesPerSite: 7, mix: { bolter: 0.1, lump: 0.05 }, budget: 3890, timeLimit: 420, failBelow: 0.35,
+    population: 1040, sites: 3, casesPerSite: 6, mix: { bolter: 0.1, lump: 0.04 }, budget: 4385, timeLimit: 480, failBelow: 0.35,
     bands: [0.56, 0.72], units: null, abilities: { lowpass: 1, drop: 1, blanket: 1, rotor: 1, lance: 1 },
   },
   {
     id: 'vrana', name: 'Vrana Heights', map: { seed: 'Vrana Heights', style: 'hill', w: 1200, h: 860 },
-    population: 1150, sites: 3, casesPerSite: 9, mix: { bolter: 0.14, lump: 0.06 }, budget: 4310, timeLimit: 450, failBelow: 0.35,
+    population: 1150, sites: 3, casesPerSite: 7, mix: { bolter: 0.12, lump: 0.05 }, budget: 4890, timeLimit: 510, failBelow: 0.35,
     bands: [0.55, 0.7], units: null, abilities: { lowpass: 1, drop: 2, blanket: 1, rotor: 1, lance: 1, tincan: 1 },
   },
   {
     id: 'ostmark', name: 'Greater Ostmark', map: { seed: 'Greater Ostmark', style: 'capital', w: 1450, h: 1000 },
-    population: 1420, sites: 4, casesPerSite: 9, mix: { bolter: 0.15, lump: 0.08 }, budget: 5260, timeLimit: 480, failBelow: 0.35,
+    population: 1420, sites: 4, casesPerSite: 7, mix: { bolter: 0.14, lump: 0.06 }, budget: 6245, timeLimit: 540, failBelow: 0.35,
     bands: [0.52, 0.68], units: null, abilities: { lowpass: 2, drop: 2, blanket: 2, rotor: 1, lance: 1, tincan: 1 },
   },
 ];

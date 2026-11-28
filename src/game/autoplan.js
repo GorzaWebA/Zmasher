@@ -46,15 +46,19 @@ export function autoPlan(map, grid, mission, outbreaks, strategy = 'sensible', s
 
   // Shelters for about half the population, away from the sites.
   const cap = UNITS.shelter.capacity;
-  let shelters = Math.min(Math.ceil(mission.population * (strategy === 'turtle' ? 0.7 : 0.48) / cap), Math.floor(budget * 0.42 / UNITS.shelter.cost));
+  const share = strategy === 'turtle' ? 0.7 : strategy === 'balanced' ? 0.85 : 0.48;
+  let shelters = Math.min(Math.ceil(mission.population * share / cap), Math.floor(budget * (strategy === 'balanced' ? 0.5 : 0.42) / UNITS.shelter.cost));
   for (const c of cells) {
     if (shelters <= 0) break;
     const x = (c % gc + 0.5) * G, y = (Math.floor(c / gc) + 0.5) * G;
     if (!farFromOutbreak(x, y, 150)) continue;
     if (tryAt('shelter', x, y)) shelters--;
   }
+  // Every shelter gets a guard on the door; cases come to shelters in the end.
+  for (const p of placements.filter(q => q.type === 'shelter')) if (budget > UNITS.wardens.cost * 2) ring('wardens', p.doorX ?? p.x, p.doorY ?? p.y, 34, 1);
   if (strategy === 'turtle') {
-    for (const p of placements.filter(q => q.type === 'shelter')) ring('wardens', p.x, p.y, 40, 1);
+    for (const p of placements.filter(q => q.type === 'shelter')) if (allowed.includes('hotbox') && budget > UNITS.hotbox.cost) ring('hotbox', p.doorX ?? p.x, p.doorY ?? p.y, 22, 1);
+    while (budget > UNITS.wardens.cost) { const p = rng.pick(placements.filter(q => q.type === 'shelter')); if (!p || !ring('wardens', p.x, p.y, rng.range(40, 90), 1)) break; }
     return record();
   }
 
