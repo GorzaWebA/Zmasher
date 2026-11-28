@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Zmasher · Municipal Outbreak Procedure</title>
+<meta name="description" content="A top-down horde-defence strategy game. One allocation, one city plan, one night. Place shelters, barricades and marksmen, sound the siren, and see if the plan holds.">
+<meta name="theme-color" content="#1D1B18">
+<meta property="og:title" content="Zmasher · Municipal Outbreak Procedure">
+<meta property="og:description" content="Horde-defence strategy on a printed city plan. Runs in the browser, works offline.">
+<meta property="og:image" content="assets/icons/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icons/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="assets/fonts/overpass-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/courier-prime-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/big-shoulders-stencil-display-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+<div id="app" data-screen="boot">
+  <canvas id="world" aria-label="City plan"></canvas>
+  <div id="ui"></div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="boot" class="boot">
+    <p class="boot-form">FORM ZM-83</p>
+    <p class="boot-title">ZMASHER</p>
+    <p class="boot-line">Drawing the plan<span class="boot-dots"></span></p>
+    <noscript><p class="boot-line">This binder needs JavaScript to open.</p></noscript>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
