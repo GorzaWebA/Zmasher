@@ -15,11 +15,16 @@ function polyPath(ctx, pts) {
   ctx.closePath();
 }
 
-// Draws the survey plan in world units. The caller sets the transform. Called once per map into a cache.
+const artCache = new WeakMap();
+
+// Draws the survey plan in world units. The caller sets the transform. Contours and scatter are
+// computed once per grid and reused, because the detail layer redraws the plan on every zoom.
 export function drawMap(ctx, map, grid, opts = {}) {
   const { w: W, h: H } = map;
   const rng = new Rng('paint:' + map.seed);
   const destroyed = opts.destroyedBridges || new Set();
+  let art = artCache.get(grid);
+  if (!art) { art = {}; artCache.set(grid, art); }
 
   ctx.save();
   ctx.fillStyle = PAL.paper2;
@@ -46,12 +51,14 @@ export function drawMap(ctx, map, grid, opts = {}) {
     if (b >= 0 && suburban[b]) { if (depth[i] >= 1) garden[i] = 1; }
     else if (depth[i] >= 4) yard[i] = 1;
   }
+  art.garden ||= contours(garden, cols, rows, CELL, { smooth: 2, eps: 0.4 });
+  art.yard ||= contours(yard, cols, rows, CELL, { smooth: 0, eps: 1.2 });
   ctx.beginPath();
-  for (const loop of contours(garden, cols, rows, CELL, { smooth: 2, eps: 0.4 })) polyPath(ctx, loop);
+  for (const loop of art.garden) polyPath(ctx, loop);
   ctx.fillStyle = PAL.paper;
   ctx.fill('evenodd');
   ctx.beginPath();
-  for (const loop of contours(yard, cols, rows, CELL, { smooth: 0, eps: 1.2 })) polyPath(ctx, loop);
+  for (const loop of art.yard) polyPath(ctx, loop);
   ctx.fillStyle = PAL.paper;
   ctx.fill('evenodd');
   ctx.strokeStyle = rgba(PAL.ink, 0.6);
