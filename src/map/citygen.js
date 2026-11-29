@@ -1,7 +1,7 @@
 import { Rng, makeNoise, hashString } from '../core/rng.js';
 import { TAU, clamp, lerp, chaikin, simplify, closestOnPolyline, angleDiff, polylineLength } from '../core/geom.js';
 import { contours } from '../core/contour.js';
-import { StreetNamer, cityName, riverFor, RIVER_NAMES } from './names.js';
+import { StreetNamer, cityName, riverFor, nameLandmarks, RIVER_NAMES } from './names.js';
 import { buildGrid, CELL, T, isWalkableTerrain } from './grid.js';
 
 // Streets are streamlines of a tensor field (Chen et al. 2008, "Interactive procedural street modeling"):
@@ -952,6 +952,7 @@ export function generateCity(opts = {}) {
 
   connectDistricts(map, namer);
   decorate(map, rng, namer, R1);
+  nameLandmarks(map.landmarks, seed, name);
   return map;
 }
 

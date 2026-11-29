@@ -383,8 +383,8 @@ export class GameScreen {
       );
     this.card({
       symbol: id,
-      title: t('unit.' + id),
-      subtitle: `${u.street || ''} (${gridRef(u.x, u.y)})`,
+      title: id === 'shelter' && u.name ? u.name : t('unit.' + id),
+      subtitle: id === 'shelter' && u.name ? `${t('unit.shelter')}, ${gridRef(u.x, u.y)}` : `${u.street || ''} (${gridRef(u.x, u.y)})`,
       lead: id === 'shelter' ? t('role.shelter', { cap: run ? u.cap : s.capacityOf(u) }) : null,
       detail: [this.statsGrid(st.slice(0, 6))],
       acts,
@@ -944,7 +944,7 @@ export class GameScreen {
           ? this.pending
             ? `${t('place.placed', { unit: t('unit.' + this.tool), street: where })} ↵`
             : this.tool === 'shelter'
-              ? `${where} · ${s.capacityOf({ type: 'shelter', cap: snap.cap })}`
+              ? t('place.shelterAt', { name: snap.name || where, cap: s.capacityOf({ type: 'shelter', cap: snap.cap }) })
               : where
           : t(snap.reason);
         preview = { type: this.tool, snap, owner: s.officer, rangeMul: (s.mods.rangeMul?.[this.tool] || 1) * s.rules.rangeMul, text };

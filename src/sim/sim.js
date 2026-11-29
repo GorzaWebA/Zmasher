@@ -260,7 +260,7 @@ export class Sim {
       u.door = p.door;
       u.doorX = p.doorX;
       u.doorY = p.doorY;
-      u.name = p.name || this.shelterName();
+      u.name = p.name || p.street || '';
     }
     if (p.type === 'barricade' || p.type === 'gate') {
       u.cells = p.cells;
@@ -277,22 +277,6 @@ export class Sim {
     }
     this.units.push(u);
     return u;
-  }
-
-  shelterName() {
-    const names = [
-      "St Ida's",
-      'Corn Exchange',
-      'Drill Hall',
-      'Assembly Rooms',
-      'Tannery School',
-      'Public Baths',
-      'Infirmary',
-      'Library',
-      'Mill School',
-      'Lido',
-    ];
-    return names[this.units.filter(u => u.type === 'shelter').length % names.length];
   }
 
   rebuildPassability() {

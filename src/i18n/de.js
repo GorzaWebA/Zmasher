@@ -177,6 +177,7 @@ export default {
   'place.tooWide': 'Zu breit zum Absperren.',
   'place.hotZone': 'Zu nah am Ausbruch. Dort geht niemand hin.',
   'place.occupied': 'Dort steht schon etwas.',
+  'place.shelterAt': '{name}, Platz für {cap}',
   'place.cantAfford': 'Nicht genug Mittel.',
   'place.unknown': 'Kann nicht platziert werden.',
   'place.limit': 'Keine weiteren. Erst eins entfernen.',

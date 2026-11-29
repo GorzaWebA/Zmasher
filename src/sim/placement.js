@@ -4,16 +4,36 @@ import { closestOnPolyline } from '../core/geom.js';
 
 const walkableAt = (grid, c) => c >= 0 && isWalkableTerrain(grid.terrain[c]);
 
-function nearLandmark(grid, c) {
+// The landmark a roof cell belongs to, or one right next to it: a shelter there is that building.
+function landmarkOf(grid, c) {
+  if (grid.landmark[c] >= 0) return grid.landmark[c];
   const x = c % grid.cols,
     y = (c - x) / grid.cols;
   for (let dy = -3; dy <= 3; dy++)
     for (let dx = -3; dx <= 3; dx++) {
       const nx = x + dx,
         ny = y + dy;
-      if (nx >= 0 && ny >= 0 && nx < grid.cols && ny < grid.rows && grid.landmark[ny * grid.cols + nx] >= 0) return true;
+      if (nx >= 0 && ny >= 0 && nx < grid.cols && ny < grid.rows && grid.landmark[ny * grid.cols + nx] >= 0)
+        return grid.landmark[ny * grid.cols + nx];
     }
-  return false;
+  return -1;
+}
+
+// An ordinary building is known by its door: odd numbers on one side of the street, even on the other,
+// counting up from where the street starts, about one house per 9 units of frontage.
+function houseName(map, grid, door, rx, ry) {
+  let r = grid.roadId[door];
+  if (r < 0) return '';
+  const road = map.roads[r];
+  const [dx, dy] = cellCenter(grid, door);
+  const hit = closestOnPolyline(dx, dy, road.pts);
+  const p = road.pts;
+  let along = 0;
+  for (let i = 0; i < hit.i; i += 2) along += Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]);
+  along += hit.t * Math.hypot(p[hit.i + 2] - p[hit.i], p[hit.i + 3] - p[hit.i + 1]);
+  const side = (p[hit.i + 2] - p[hit.i]) * (ry - p[hit.i + 1]) - (p[hit.i + 3] - p[hit.i + 1]) * (rx - p[hit.i]) > 0 ? 1 : 0;
+  const n = 2 * Math.floor(along / 9) + 1 + side;
+  return `${n} ${road.name}`;
 }
 
 export function cellAt(grid, x, y) {
@@ -120,7 +140,11 @@ export function snapPlacement(ctx, type, x, y) {
     if (door < 0) return { ok: false, reason: 'place.needRoof', x, y };
     const [dx, dy] = cellCenter(grid, door);
     res = { x: rx, y: ry, ang: Math.atan2(dy - ry, dx - rx), cell: c, door, doorX: dx, doorY: dy, block: grid.blockId[c], roof: true };
-    if (type === 'shelter') res.cap = shelterCapacity(grid, res.block, grid.landmark[c] >= 0 || nearLandmark(grid, c));
+    if (type === 'shelter') {
+      const lm = landmarkOf(grid, c);
+      res.cap = shelterCapacity(grid, res.block, lm >= 0);
+      res.name = lm >= 0 && map.landmarks[lm].name ? map.landmarks[lm].name : houseName(map, grid, door, rx, ry);
+    }
   } else if (def.place === 'street' || def.place === 'any') {
     const c = nearestCell(grid, x, y, 10, cc => walkableAt(grid, cc));
     if (c < 0) return { ok: false, reason: 'place.needStreet', x, y };

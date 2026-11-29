@@ -190,6 +190,7 @@ export default {
   'place.tooWide': 'Too wide to close off here.',
   'place.hotZone': 'Too close to the outbreak. Nobody will go there.',
   'place.occupied': 'Something is already there.',
+  'place.shelterAt': '{name}, room for {cap}',
   'place.cantAfford': 'Not enough allocation.',
   'place.unknown': 'Cannot place that.',
   'place.limit': 'No more of those. Remove one first.',

@@ -42,7 +42,7 @@ export const CITIES = [
   {
     id: 'kesby',
     name: 'Kesby Junction',
-    map: { seed: 'Kesby Junction', style: 'junction', w: 1150, h: 800, river: 'Kesh', overrides: { bridges: [4, 4] } },
+    map: { seed: 'Kesby Junction', style: 'junction', w: 1150, h: 800, river: 'Mardle', overrides: { bridges: [4, 4] } },
     population: 880,
     sites: 2,
     casesPerSite: 7,
@@ -57,7 +57,7 @@ export const CITIES = [
   {
     id: 'marrowgate',
     name: 'Marrowgate',
-    map: { seed: 'Marrowgate', style: 'port', w: 1200, h: 840, river: 'Marrow', overrides: { piers: [5, 5], bridges: [2, 2] } },
+    map: { seed: 'Marrowgate', style: 'port', w: 1200, h: 840, river: 'Lyde', overrides: { piers: [5, 5], bridges: [2, 2] } },
     population: 1040,
     sites: 3,
     casesPerSite: 6,
@@ -75,7 +75,7 @@ export const CITIES = [
   {
     id: 'rookhythe',
     name: 'Rookhythe Heights',
-    map: { seed: 'Rookhythe Heights', style: 'hill', w: 1200, h: 860, river: 'Rook', overrides: { bridges: [3, 3] } },
+    map: { seed: 'Rookhythe Heights', style: 'hill', w: 1200, h: 860, river: 'Sallow', overrides: { bridges: [3, 3] } },
     population: 1150,
     sites: 3,
     casesPerSite: 7,

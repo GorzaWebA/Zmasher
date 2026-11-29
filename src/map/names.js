@@ -138,11 +138,47 @@ export function cityName(seed) {
   return (rng.pick(CITY_HEADS) + rng.pick(CITY_TAILS)).replace(/([a-z])\1\1/g, '$1$1');
 }
 
-// A town on a river takes its river's name where it says so ("Lisby-on-Wend" sits on the Wend).
+// A town on a river takes its river's name where it says so: Lisby-on-Wend sits on the Wend, and Wendmouth
+// is where the Wend meets the sea. The Wend belongs to those two; every other town draws from the rest.
 export function riverFor(name, seed) {
-  const m = /-on-([A-Z][a-z]+)/.exec(name || '');
-  if (m) return m[1];
-  return new Rng('river:' + seed).pick(RIVERS);
+  const on = /-on-([A-Z][a-z]+)/.exec(name || '');
+  if (on) return on[1];
+  const mouth = /^(?:Greater |Great |Little )?([A-Z][a-z]+?)mouth\b/.exec(name || '');
+  if (mouth) return mouth[1];
+  return new Rng('river:' + seed).pick(RIVERS.filter(r => r !== 'Wend'));
+}
+
+const HALLS = ['Corn Exchange', 'Assembly Rooms', 'Drill Hall', 'Guildhall', 'Market Hall', 'Town Hall', 'Temperance Hall'];
+const SMALL = [
+  'Board School',
+  'Methodist Chapel',
+  "Mechanics' Institute",
+  'Free Library',
+  'Cottage Hospital',
+  'Public Baths',
+  'Mission Hall',
+  'Sunday School',
+  'Co-operative Hall',
+  'Ragged School',
+];
+
+// Buildings people would actually be sent to: churches by saint, halls and schools by what they were built for.
+export function nameLandmarks(landmarks, seed, town) {
+  const rng = new Rng('landmarks:' + seed);
+  const saints = rng.shuffle([...SAINTS]),
+    halls = rng.shuffle([...HALLS]),
+    small = rng.shuffle([...SMALL]);
+  const first = (town || '').replace(/^(Greater|Great|Little|Old|New) /, '').split(/[ -]/)[0];
+  for (const lm of landmarks) {
+    if (lm.kind === 'church') {
+      const saint = saints.pop() || 'St Mary';
+      lm.name = saint + (saint.endsWith('s') ? "' Church" : "'s Church");
+    }
+    else if (lm.kind === 'hall') lm.name = halls.pop() || 'Town Hall';
+    else if (lm.kind === 'small') lm.name = small.pop() || 'Chapel';
+    else if (lm.kind === 'station') lm.name = first + ' Station';
+    else if (lm.kind === 'gasometer') lm.name = 'Gasworks';
+  }
 }
 
 export class StreetNamer {
@@ -159,7 +195,14 @@ export class StreetNamer {
         return n;
       }
     }
-    const n = make() + ' ' + ((this.used.size % 9) + 2);
+    for (const pre of ['Back', 'Upper', 'Lower', 'Little', 'New', 'Old']) {
+      const n = pre + ' ' + make();
+      if (!this.used.has(n)) {
+        this.used.add(n);
+        return n;
+      }
+    }
+    const n = 'Back ' + make() + ' ' + this.used.size;
     this.used.add(n);
     return n;
   }
@@ -177,7 +220,7 @@ export class StreetNamer {
     const types = kind === 'main' ? MAIN_TYPES : MINOR_TYPES;
     return this.unique(() => {
       const roll = r.next();
-      if (roll < 0.34) return this.possessive(r.pick(TRADES)) + ' ' + r.pick(types);
+      if (roll < 0.34) return r.pick(TRADES) + ' ' + r.pick(types);
       if (roll < 0.52) return this.possessive(r.pick(SAINTS)) + ' ' + r.pick(types);
       if (roll < 0.62 && kind !== 'main') return r.pick(TRADES) + "s' " + r.pick(['Row', 'Yard', 'Walk']);
       return r.pick(THINGS) + ' ' + r.pick(types);
