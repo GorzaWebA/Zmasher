@@ -5,7 +5,9 @@ const LONG_PRESS_MS = 480;
 
 export class Input {
   constructor(el, cam, handlers) {
-    this.el = el; this.cam = cam; this.h = handlers;
+    this.el = el;
+    this.cam = cam;
+    this.h = handlers;
     this.pointers = new Map();
     this.mode = null;
     this.longTimer = 0;
@@ -14,12 +16,17 @@ export class Input {
     el.addEventListener('pointermove', e => this.move(e));
     el.addEventListener('pointerup', e => this.up(e));
     el.addEventListener('pointercancel', e => this.cancel(e));
-    el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') this.h.hover?.(null); });
+    el.addEventListener('pointerleave', e => {
+      if (e.pointerType === 'mouse') this.h.hover?.(null);
+    });
     el.addEventListener('wheel', e => this.wheel(e), { passive: false });
     el.addEventListener('contextmenu', e => e.preventDefault());
   }
 
-  local(e) { const r = this.el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  local(e) {
+    const r = this.el.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  }
 
   down(e) {
     this.el.setPointerCapture?.(e.pointerId);
@@ -28,7 +35,10 @@ export class Input {
     if (this.pointers.size === 1) {
       this.mode = 'press';
       clearTimeout(this.longTimer);
-      if (e.button === 2) { this.mode = 'pan'; return; }
+      if (e.button === 2) {
+        this.mode = 'pan';
+        return;
+      }
       this.longTimer = setTimeout(() => {
         if (this.mode !== 'press') return;
         this.mode = 'done';
@@ -52,13 +62,19 @@ export class Input {
     const [sx, sy] = this.local(e);
     const p = this.pointers.get(e.pointerId);
     if (!p) {
-      if (e.pointerType === 'mouse') { const [wx, wy] = this.cam.toWorld(sx, sy); this.h.hover?.(sx, sy, wx, wy); }
+      if (e.pointerType === 'mouse') {
+        const [wx, wy] = this.cam.toWorld(sx, sy);
+        this.h.hover?.(sx, sy, wx, wy);
+      }
       return;
     }
-    const dx = sx - p.sx, dy = sy - p.sy;
-    p.sx = sx; p.sy = sy;
+    const dx = sx - p.sx,
+      dy = sy - p.sy;
+    p.sx = sx;
+    p.sy = sy;
     if (this.mode === 'pinch' && this.pointers.size >= 2) {
-      const s = this.pinchState(), l = this.lastPinch;
+      const s = this.pinchState(),
+        l = this.lastPinch;
       this.cam.panBy(s.cx - l.cx, s.cy - l.cy, true);
       this.cam.zoomAt(s.cx, s.cy, s.d / l.d, true);
       this.lastPinch = s;
@@ -70,8 +86,14 @@ export class Input {
       this.mode = this.h.dragStart?.(wx, wy, p.type) ? 'drag' : 'pan';
     }
     if (this.mode === 'pan') this.cam.panBy(dx, dy, true);
-    else if (this.mode === 'drag') { const [wx, wy] = this.cam.toWorld(sx, sy); this.h.dragMove?.(wx, wy); }
-    if (e.pointerType === 'mouse' && this.mode !== 'pan') { const [wx, wy] = this.cam.toWorld(sx, sy); this.h.hover?.(sx, sy, wx, wy); }
+    else if (this.mode === 'drag') {
+      const [wx, wy] = this.cam.toWorld(sx, sy);
+      this.h.dragMove?.(wx, wy);
+    }
+    if (e.pointerType === 'mouse' && this.mode !== 'pan') {
+      const [wx, wy] = this.cam.toWorld(sx, sy);
+      this.h.hover?.(sx, sy, wx, wy);
+    }
   }
 
   up(e) {

@@ -5,37 +5,73 @@ import { generateCity } from '../src/map/citygen.js';
 import { SYMBOLS } from '../src/render/symbols.js';
 
 const root = new URL('../', import.meta.url).pathname;
-const W = 1280, H = 380;
-const PAL = { paper: '#E9E2CF', paper2: '#D8CFB7', ink: '#1D1B18', graphite: '#6E685B', water: '#A9B7B5', infection: '#C2321F', safe: '#1F4C97' };
+const W = 1280,
+  H = 380;
+const PAL = {
+  paper: '#E9E2CF',
+  paper2: '#D8CFB7',
+  ink: '#1D1B18',
+  graphite: '#6E685B',
+  water: '#A9B7B5',
+  infection: '#C2321F',
+  safe: '#1F4C97',
+};
 const font = f => readFileSync(root + 'assets/fonts/' + f).toString('base64');
 
 const map = generateCity({ seed: 'Lissau-on-Wend', style: 'river', w: 1100, h: 780 });
-const ox = 560 - map.core.x * 1.05 + 260, oy = H / 2 - map.core.y * 1.05;
+const ox = 560 - map.core.x * 1.05 + 260,
+  oy = H / 2 - map.core.y * 1.05;
 const T = (x, y) => [(x * 1.05 + ox).toFixed(1), (y * 1.05 + oy).toFixed(1)];
-const path = pts => { let d = ''; for (let i = 0; i < pts.length; i += 2) { const [x, y] = T(pts[i], pts[i + 1]); d += (i ? 'L' : 'M') + x + ' ' + y; } return d; };
+const path = pts => {
+  let d = '';
+  for (let i = 0; i < pts.length; i += 2) {
+    const [x, y] = T(pts[i], pts[i + 1]);
+    d += (i ? 'L' : 'M') + x + ' ' + y;
+  }
+  return d;
+};
 const CAS = { arterial: 3.6, ring: 3.4, main: 2.8, street: 2.2, quay: 2.4 };
 
 const roads = map.roads.filter(r => r.kind !== 'bridge' && r.kind !== 'pier');
 const casing = roads.map(r => `<path d="${path(r.pts)}" stroke-width="${((r.w + (CAS[r.kind] || 2.2)) * 1.05).toFixed(1)}"/>`).join('');
 const fill = roads.map(r => `<path d="${path(r.pts)}" stroke-width="${(r.w * 1.05).toFixed(1)}"/>`).join('');
-const rivers = map.rivers.map(r => `<path d="${path(r.pts)}" stroke="${PAL.ink}" stroke-width="${(r.w * 1.05 + 1.2).toFixed(1)}"/><path d="${path(r.pts)}" stroke="${PAL.water}" stroke-width="${(r.w * 1.05).toFixed(1)}"/><path d="${path(r.pts)}" stroke="rgba(29,27,24,.28)" stroke-width="${(r.w * 1.05 - 6).toFixed(1)}"/><path d="${path(r.pts)}" stroke="${PAL.water}" stroke-width="${(r.w * 1.05 - 7.2).toFixed(1)}"/>`).join('');
-const bridges = map.roads.filter(r => r.kind === 'bridge').map(r => `<path d="${path(r.pts)}" stroke="${PAL.ink}" stroke-width="${(r.w * 1.05 + 3.6).toFixed(1)}" stroke-linecap="butt"/><path d="${path(r.pts)}" stroke="${PAL.paper}" stroke-width="${(r.w * 1.05).toFixed(1)}" stroke-linecap="butt"/>`).join('');
-const marks = (map.landmarks || []).filter(l => l.kind !== 'gasometer').map(l => `<path d="${path(l.pts)}Z" fill="${PAL.ink}"/>`).join('');
+const rivers = map.rivers
+  .map(
+    r =>
+      `<path d="${path(r.pts)}" stroke="${PAL.ink}" stroke-width="${(r.w * 1.05 + 1.2).toFixed(1)}"/><path d="${path(r.pts)}" stroke="${PAL.water}" stroke-width="${(r.w * 1.05).toFixed(1)}"/><path d="${path(r.pts)}" stroke="rgba(29,27,24,.28)" stroke-width="${(r.w * 1.05 - 6).toFixed(1)}"/><path d="${path(r.pts)}" stroke="${PAL.water}" stroke-width="${(r.w * 1.05 - 7.2).toFixed(1)}"/>`,
+  )
+  .join('');
+const bridges = map.roads
+  .filter(r => r.kind === 'bridge')
+  .map(
+    r =>
+      `<path d="${path(r.pts)}" stroke="${PAL.ink}" stroke-width="${(r.w * 1.05 + 3.6).toFixed(1)}" stroke-linecap="butt"/><path d="${path(r.pts)}" stroke="${PAL.paper}" stroke-width="${(r.w * 1.05).toFixed(1)}" stroke-linecap="butt"/>`,
+  )
+  .join('');
+const marks = (map.landmarks || [])
+  .filter(l => l.kind !== 'gasometer')
+  .map(l => `<path d="${path(l.pts)}Z" fill="${PAL.ink}"/>`)
+  .join('');
 
 const sym = (id, x, y, s) => {
-  const S = SYMBOLS[id], w = S.frame === 'square' ? 24 : 36, k = s / 24;
+  const S = SYMBOLS[id],
+    w = S.frame === 'square' ? 24 : 36,
+    k = s / 24;
   const parts = [`<rect x="1" y="1" width="${w - 2}" height="22" fill="${PAL.paper}" stroke="${PAL.ink}" stroke-width="2"/>`];
   if (S.frame === 'callin') parts.push(`<path d="M1 4.5L${w - 1} 4.5" stroke="${PAL.ink}" stroke-width="2"/>`);
   for (const d of S.stroke) parts.push(`<path d="${d}" fill="none" stroke="${PAL.ink}" stroke-width="2" stroke-linecap="square"/>`);
   for (const d of S.solid) parts.push(`<path d="${d}" fill="${PAL.ink}"/>`);
   for (const d of S.safe || []) parts.push(`<path d="${d}" fill="${PAL.safe}"/>`);
-  return `<g transform="translate(${(x - w * k / 2).toFixed(1)} ${(y - s / 2).toFixed(1)}) scale(${k})">${parts.join('')}</g>`;
+  return `<g transform="translate(${(x - (w * k) / 2).toFixed(1)} ${(y - s / 2).toFixed(1)}) scale(${k})">${parts.join('')}</g>`;
 };
 
 const [cx, cy] = T(map.core.x, map.core.y).map(Number);
 const site = [cx + 250, cy - 90];
 const ticks = [];
-for (let x = 40, k = 0; x < W - 40; x += 110, k++) ticks.push(`<path d="M${x} 22V30M${x} ${H - 22}V${H - 30}" stroke="${PAL.ink}"/><text x="${x + 55}" y="18" class="ref">${String.fromCharCode(65 + k)}</text>`);
+for (let x = 40, k = 0; x < W - 40; x += 110, k++)
+  ticks.push(
+    `<path d="M${x} 22V30M${x} ${H - 22}V${H - 30}" stroke="${PAL.ink}"/><text x="${x + 55}" y="18" class="ref">${String.fromCharCode(65 + k)}</text>`,
+  );
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Zmasher: Municipal Outbreak Procedure">
 <style>

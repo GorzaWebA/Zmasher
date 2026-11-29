@@ -4,7 +4,7 @@ import { chromium, webkit, firefox } from 'playwright';
 import { mkdirSync, renameSync, readdirSync } from 'node:fs';
 
 const round = process.argv[2] || '1';
-const base = process.argv[3] || 'http://localhost:8123/Zmasher/';
+const base = process.argv[3] || 'http://localhost:8123/Zmasher/?debug';
 const out = new URL(`../notes/shots/round-${round}/`, import.meta.url).pathname;
 mkdirSync(out, { recursive: true });
 
@@ -25,11 +25,26 @@ async function shoot(page, vp, name) {
       if (!r.width || getComputedStyle(el).position === 'fixed') continue;
       if (r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1) {
         if (el.closest('.tray-scroll, .sheet-body, .case-list, .log')) continue;
-        bad.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')} ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}`);
+        bad.push(
+          `${el.tagName.toLowerCase()}.${[...el.classList].join('.')} ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}`,
+        );
       }
-      if (el.scrollWidth > el.clientWidth + 2 && ['P', 'SPAN', 'B', 'H2', 'BUTTON'].includes(el.tagName) && getComputedStyle(el).overflow !== 'visible') bad.push(`text clipped: ${el.tagName} "${el.textContent.slice(0, 30)}"`);
+      if (
+        el.scrollWidth > el.clientWidth + 2 &&
+        ['P', 'SPAN', 'B', 'H2', 'BUTTON'].includes(el.tagName) &&
+        getComputedStyle(el).overflow !== 'visible'
+      )
+        bad.push(`text clipped: ${el.tagName} "${el.textContent.slice(0, 30)}"`);
     }
-    const small = [...document.querySelectorAll('#ui button')].filter(b => { const r = b.getBoundingClientRect(); return r.width && (r.width < 36 || r.height < 36); }).map(b => `small target "${(b.textContent || b.getAttribute('aria-label') || '').trim().slice(0, 20)}" ${Math.round(b.getBoundingClientRect().width)}x${Math.round(b.getBoundingClientRect().height)}`);
+    const small = [...document.querySelectorAll('#ui button')]
+      .filter(b => {
+        const r = b.getBoundingClientRect();
+        return r.width && (r.width < 36 || r.height < 36);
+      })
+      .map(
+        b =>
+          `small target "${(b.textContent || b.getAttribute('aria-label') || '').trim().slice(0, 20)}" ${Math.round(b.getBoundingClientRect().width)}x${Math.round(b.getBoundingClientRect().height)}`,
+      );
     return [...bad.slice(0, 8), ...small.slice(0, 6)];
   });
   if (overflow.length) problems.push(`${vp.name}/${name}: ${overflow.join(' | ')}`);
@@ -37,14 +52,26 @@ async function shoot(page, vp, name) {
 
 async function run(browserType, vp, opts = {}) {
   const browser = await browserType.launch();
-  const ctx = await browser.newContext({ viewport: vp.viewport, deviceScaleFactor: vp.deviceScaleFactor, isMobile: vp.isMobile, hasTouch: vp.hasTouch, recordVideo: opts.video ? { dir: out + 'video/', size: vp.viewport } : undefined });
+  const ctx = await browser.newContext({
+    viewport: vp.viewport,
+    deviceScaleFactor: vp.deviceScaleFactor,
+    isMobile: vp.isMobile,
+    hasTouch: vp.hasTouch,
+    recordVideo: opts.video ? { dir: out + 'video/', size: vp.viewport } : undefined,
+  });
   const page = await ctx.newPage();
   const errors = [];
-  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('console', m => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(base);
   await page.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 15000 });
-  const tap = async sel => { const el = page.locator(sel).first(); if (vp.hasTouch) await el.tap(); else await el.click(); };
+  const tap = async sel => {
+    const el = page.locator(sel).first();
+    if (vp.hasTouch) await el.tap();
+    else await el.click();
+  };
   if (!opts.only) {
     await page.waitForTimeout(2500);
     await shoot(page, vp, '01-title');
@@ -74,9 +101,15 @@ async function run(browserType, vp, opts = {}) {
     await page.waitForTimeout(1500);
     await shoot(page, vp, '06-outbreak-chaotic');
     await page.evaluate(() => {
-      const s = window.zmasher.session, sim = s.sim;
-      let best = null, n = 0;
-      for (let i = 0; i < sim.n; i++) if (sim.kind[i] === 1) { n++; if (!best || i % 7 === 0) best = [sim.x[i], sim.y[i]]; }
+      const s = window.zmasher.session,
+        sim = s.sim;
+      let best = null,
+        n = 0;
+      for (let i = 0; i < sim.n; i++)
+        if (sim.kind[i] === 1) {
+          n++;
+          if (!best || i % 7 === 0) best = [sim.x[i], sim.y[i]];
+        }
       const [x, y] = best;
       s.callIn('lowpass', x - 60, y, x + 60, y);
       s.callIn('blanket', x + 40, y + 40);
@@ -115,7 +148,10 @@ async function run(browserType, vp, opts = {}) {
     await page.evaluate(() => window.zmasher.debugPlan('sensible', 1));
     await page.evaluate(() => window.zmasher.screen.go());
     await page.evaluate(() => window.zmasher.screen.setSpeed(4));
-    for (let i = 0; i < 12; i++) { await page.waitForTimeout(900); await page.screenshot({ path: `${out}seq-${String(i).padStart(2, '0')}.jpg`, type: 'jpeg', quality: 82 }); }
+    for (let i = 0; i < 12; i++) {
+      await page.waitForTimeout(900);
+      await page.screenshot({ path: `${out}seq-${String(i).padStart(2, '0')}.jpg`, type: 'jpeg', quality: 82 });
+    }
   }
   await ctx.close();
   await browser.close();
@@ -123,10 +159,19 @@ async function run(browserType, vp, opts = {}) {
 }
 
 const which = process.argv[4];
-for (const vp of VIEWPORTS) if (!which || which === vp.name) await run(chromium, vp, { sequence: vp.name === 'desktop', video: vp.name === 'desktop' });
+for (const vp of VIEWPORTS)
+  if (!which || which === vp.name) await run(chromium, vp, { sequence: vp.name === 'desktop', video: vp.name === 'desktop' });
 if (!which) {
-  await run(webkit, { name: 'webkit-phone', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, { only: true }).catch(e => problems.push('webkit: ' + e.message));
-  await run(firefox, { name: 'firefox', viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 }, { only: true }).catch(e => problems.push('firefox: ' + e.message));
+  await run(
+    webkit,
+    { name: 'webkit-phone', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+    { only: true },
+  ).catch(e => problems.push('webkit: ' + e.message));
+  await run(firefox, { name: 'firefox', viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 }, { only: true }).catch(e =>
+    problems.push('firefox: ' + e.message),
+  );
 }
-try { for (const f of readdirSync(out + 'video/')) renameSync(out + 'video/' + f, out + 'run.webm'); } catch {}
+try {
+  for (const f of readdirSync(out + 'video/')) renameSync(out + 'video/' + f, out + 'run.webm');
+} catch {}
 console.log(problems.length ? problems.join('\n') : 'no problems found');

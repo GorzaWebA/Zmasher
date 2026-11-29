@@ -1,169 +1,132 @@
 # Zmasher design rules
 
-This file is the source of truth. If the game and this file disagree, one of them is a bug.
+This file is the source of truth. `tools/lint-design.mjs` checks the code against sections 2 and 3, and `npm test` runs it.
 
 ## 1. Concept and tone
 
-**Zmasher is the outbreak binder of a municipal Civil Defence Office in 1983: a printed street plan, a fixed allocation, a typewriter, and one night to keep the city's people out of the streets the dead are walking.**
+**Zmasher is the outbreak binder of a county civil-defence office in 1983: a printed street plan, a fixed allocation, a typewriter, and one night to keep people out of the streets the dead are walking.**
 
-The player is not a hero. They are the duty officer at a desk with a map, a red pen and a phone line to the army. The game looks like the documents that officer would have: an offset-printed survey plan, forms with numbered sections, typed entries, rubber stamps. The voice is dry, procedural and short. Grim things are stated plainly. The humour, when it shows up, is the deadpan of someone who has filled in this form before.
+The player is the duty officer at a desk with a map, a red pen and a phone line to the army. The game looks like that officer's paperwork: an offset-printed survey plan, forms, typed entries, rubber stamps. Functional lines are plain. The dry humour belongs to the standing orders and the radio, and nowhere else.
 
-What this rules out: neon, glow, glass, gradients, "gamer" chrome, cartoon zombies, rounded bubbly UI, heroic slogans.
+No neon, glow, glass, gradients, cartoon zombies or rounded UI.
 
-"Zmasher" is the internal code name of the procedure (Form ZM-83). The full title on the cover is *Zmasher. Municipal Outbreak Procedure.*
+"Zmasher" is the code name of the procedure (Form ZM-83).
 
 ## 2. Palette
 
-Six colours, two semantic colours. Nothing else is allowed on screen except tints of these (opacity on paper).
+Six colours and two semantic colours. Nothing else appears except the tints below.
 
-| Token | Hex | Role | Why |
-|---|---|---|---|
-| `paper` | `#E9E2CF` | Background, street surface, panel fill | Aged survey paper. Warm so that ink black is not harsh on a phone at night. |
-| `paper-2` | `#D8CFB7` | Built-up blocks, panel insets, disabled fill | One step darker, like the second pass of a cheap two-tone print. |
-| `ink` | `#1D1B18` | Text, road casings, every unit symbol | Offset black is never pure black. All symbols are ink so units read as *your* marks on the plan. |
-| `graphite` | `#6E685B` | Secondary text, hatching, inactive controls, grid | Pencil. Anything that is information but not a decision. |
-| `water` | `#A9B7B5` | Rivers, harbours, lakes | A grey wash, not a blue. Water is terrain, not a signal, so it must not compete with the safe colour. |
-| `marker` | `#EDBE3A` | Selection, placement preview, focus ring, "you can afford this" | A yellow highlighter dragged across the plan. Used sparingly so it always means "this, now". |
-| `infection` (semantic) | `#C2321F` | Cases, infected streets, losses, defeat stamp | Vermilion overprint, the second ink on the plate. Only bad news is red. |
-| `safe` (semantic) | `#1F4C97` | Shelters, sheltered counts, corridors, victory stamp | The blue of the international civil-defence triangle. Only protection is blue. |
+| Token | Hex | Role |
+|---|---|---|
+| `paper` | `#E9E2CF` | Background, street surface, panels. Warm, so ink isn't harsh on a phone at night. |
+| `paper-2` | `#D8CFB7` | Built-up blocks, the report form, disabled fill. |
+| `ink` | `#1D1B18` | Text, road casings, every unit symbol. |
+| `graphite` | `#59544A` | Secondary text and hatching. 5.8:1 on paper, so it passes AA at 12px. |
+| `water` | `#A9B7B5` | Rivers and sea. A grey wash, so water never competes with the safe colour. |
+| `marker` | `#EDBE3A` | Selection, placement preview, focus, amended figures. A highlighter: "this, now". |
+| `infection` | `#AD2B1A` | Cases, infected streets, losses, the defeat stamp. 5.2:1 on paper. |
+| `safe` | `#1F4C97` | Shelters, sheltered counts, corridors, the victory stamp. |
 
-Rules:
-- Red never decorates. If something is red, something is wrong at that spot.
-- Blue never decorates. If something is blue, people are safer there.
-- Infection and safe also differ in **pattern**: infection is always diagonal hatching or a solid dot, safe is always a triangle or a solid blue rule. Colour is never the only channel.
-- Colour-blind palette (setting): infection becomes `#D55E00`, safe becomes `#0072B2`, marker becomes `#F0E442` (Okabe-Ito values). Patterns stay the same.
-- No gradients anywhere. Tints are flat opacity steps of 12%, 25%, 50%.
+- Red only means danger at that spot. The siren button is ink with a small red square, not a red button.
+- Infection and safe also differ by pattern: infection is hatching leaning right or a solid dot; safe is a triangle or a blue rule.
+- Colour-blind setting: infection `#D55E00`, safe `#0072B2`, marker `#F0E442`.
+- Tints: 12%, 25%, 50% and 75%, nothing else. Fades animate from a tint to zero. In code: `TINT` in `src/render/palette.js`, `color-mix(… N%)` in CSS.
+- No pure black or white anywhere.
 
 ## 3. Typography
 
-Three families, two weights each at most. All self-hosted woff2 from `@fontsource`.
+| Use | Face | Weights |
+|---|---|---|
+| Display: the cover title, stamps (CONTAINED, CITY LOST, SEALED, PAUSED), the officer at handover, the city name printed on the sheet | **Big Shoulders Stencil Display** | 800 |
+| Everything printed on the form: labels, buttons, tooltips, briefings | **Overpass** | 400, 700 |
+| Everything the game knows: numbers, timers, the log, typed briefings, telegrams | **Courier Prime** | 400, 700 |
 
-| Use | Face | Weights | Why |
-|---|---|---|---|
-| Display: stamps, screen titles, city names on the plan | **Big Shoulders Stencil Display** | 800 | Stencil lettering is what gets sprayed on civil-defence crates and shelter doors. Condensed, so long city names fit on a phone. |
-| UI: everything *printed on the form* (labels, buttons, tooltips, briefings) | **Overpass** | 400, 700 | Derived from US Highway Gothic. Built for signage read in a hurry, which is the job. Sturdy at 12px, does not look like a startup. |
-| Mono: everything the game *knows* (numbers, timers, the event log, the budget) | **Courier Prime** | 400, 700 | A typewriter. Live data is typed onto the printed form. Numbers are fixed-width, so counters never jitter. |
+Printed things are Overpass, typed things are Courier Prime, stamped things are Big Shoulders. Stencil never appears below 20px.
 
-The rule that ties them together: **printed things are Overpass, typed things are Courier Prime, stamped things are Big Shoulders.** If you can't say which of the three a piece of text is, it shouldn't exist.
+Scale: 12, 14, 16, 20, 32, 56, 88px (CSS `--t12` … `--t88`). 12 is the floor everywhere, including phones. Body text is 14.
 
-Scale (px at UI scale 100%): 11 (micro labels, all caps, +6% tracking), 13 (body), 15 (emphasis), 20 (panel titles), 32 (numbers that matter), 56 (stamps). Line height 1.35 for body, 1.0 for stamps.
+Case: sentence case for labels, buttons and headings. Capitals only where the real document would have them: typed telegrams and rubber stamps.
 
-Numbers use a thin space as the thousands separator (`4 260`) and are right-aligned in columns.
+Numbers use a thin space for thousands (`4 260`), digits always, and survival is floored to a tenth so 34.6% never prints as 35%.
 
-## 4. Icon and unit art
+## 4. Symbols and map art
 
-Every symbol in the game is drawn in code (`src/render/symbols.js`) to one spec. The same function produces the canvas sprite, the toolbar SVG and the favicon. No emoji, no icon packs.
+Every symbol is drawn in code (`src/render/symbols.js`); the same path data renders to the canvas and to inline SVG.
 
-**The system is a tactical map symbol, not an illustration.**
+- **View**: top-down, like the plan.
+- **Grid**: 24 units tall.
+- **Frames**: square for a fixed structure, wide 3:2 for a crew, wide with a doubled top rule for a call-in. The second officer's symbols add an inner frame.
+- **Stroke**: 2 units, square caps, mitre joins.
+- **One solid part**: every framed symbol has exactly one filled element, the dangerous end or the occupant (a muzzle, a charge, a warhead, a jumper, a hub). On the shelter and hold point it is the safe-blue triangle or board.
+- **Glyphs**: Wardens' Post is a house with a rifle out of it; Long Watch a rifle with a scope; Hotbox an emplacement with a barrel; Mortar a tube on a bipod; Mine Strip a strip with charges; Charge a block with a wire; Barricade a bar between posts; Gate two leaves and a latch; Low Pass a swept-wing aircraft; Rotor Six a rotor disc and boom; Drop Squad a canopy and jumper; Lance a missile; Grey Blanket a canister and drift; Tin Can a hull and turret; Corridor a dashed route with a blue arrowhead; Hold point a post, a blue board and two people.
+- **Corners**: square on everything in the interface. Circles are for people, range rings and blasts. Roads and rivers use round joins, as printed plans do.
+- **Shadows**: none. Overlap is shown with a paper halo.
+- **People**: civilians are hollow ink rings (filled squares when zoomed out), cases solid red dots, a turning civilian is half red. Before the siren, people show in graphite.
+- **Map**: built-up blocks hatched at 45 degrees with party walls on terraces; suburbs as gardens with houses; parks with tree rings; water with three engraved shorelines; roads cased in ink; landmarks solid. During a run the plan is screened back 50% under the overprint so people and red read at any zoom.
+- **Symbol size** scales with zoom between 13 and 24px. Labels that would collide are skipped.
 
-- **View**: strictly top-down orthographic, the same as the plan. No isometric, no 3/4 view, no perspective.
-- **Grid**: symbols are designed on a 24-unit square.
-- **Frame grammar**: the frame says what kind of thing it is, the glyph inside says which one.
-  - Square frame: fixed structure (barricade, gate, hotbox, mine strip, charge, shelter).
-  - Wide frame, 3:2: crewed unit (wardens, long watch, mortar section).
-  - Wide frame with a doubled top rule: call-in from outside the city (all abilities).
-  - Second officer (co-op player 2) adds an inset frame 3 units inside the first. Ownership is shown by pattern, never colour.
-- **Stroke**: 2 units, square caps, mitre joins. No hairlines, no 3-unit strokes. At any zoom the stroke is scaled with the symbol, never thinned.
-- **Corners**: square. Zero radius on frames, buttons, panels, everything. The only circles in the game are people (dots and rings), range rings, and blast radii.
-- **Fill**: frames are filled `paper` so they knock out the map behind them. Glyphs are stroked `ink`. Solid `ink` fill is allowed for at most one part of a glyph, and only to mean "the dangerous end" (a muzzle, a charge, a warhead).
-- **Detail**: at most five strokes inside a frame. Must read at 16px.
-- **Shadows**: none. Overlap is shown with a 1.5-unit `paper` halo around ink, the way cartographers knock labels out of a busy map.
-- **People**: civilians are 3-unit hollow `ink` rings. Panicking civilians get a short motion tick behind them. Cases (zombies) are solid `infection` dots, 3.4 units, with no outline. A civilian who is turning is a ring half-filled red. Sheltered people are not drawn; the shelter shows a typed count instead.
-- **Structures on the plan** (walls, gates) are drawn as heavy `ink` bars across the street, with the gate showing a gap when open. Bridges are drawn with cased parapets and abutment ticks, like a survey map.
-- **Map**: survey-plan style. Built-up blocks are `paper-2` with graphite 45° hatching at 3-unit pitch and an `ink` outline. Landmarks (church, station, town hall) are solid `ink`. Parks are paper with graphite tree rings. Water is a flat `water` wash with three engraved shoreline lines inside the bank. Roads are paper with an `ink` casing; arterials have a heavier casing. No textures, no noise, no fake paper grain.
+## 5. Paper
 
-## 5. Motion
+Different jobs use different paper:
 
-- **Easing**: one curve for things arriving, `cubic-bezier(.2,.8,.2,1)` (a sheet of paper sliding into place). One for leaving, `cubic-bezier(.4,0,1,1)`. No bounce, no elastic, no spring overshoot. Nothing in this world is rubber.
-- **Durations**: 90ms for button press, 160ms for tooltips and toasts, 220ms for panels, 420ms for screen changes. Screen changes are a sheet sliding up 24px while the old one darkens, never a crossfade to white.
-- **Typing**: events in the log type in at 60 characters per second with a carriage click. Stamps (CONTAINED, CITY LOST) land in 120ms with a 2-degree settle and a single camera kick.
-- **Placement**: a placed symbol "stamps": scale 1.18 to 1.0 over 140ms, 4 ink specks thrown outward, the stamp sound.
-- **Screen shake**: only for explosions you caused (charges, mortar, bombing, missile) and bridge collapse. Amplitude proportional to blast size and inverse to distance from camera centre, max 7px, 260ms decay. Never for gunfire, never for UI.
-- **Hit-stop**: 70ms render freeze on bridge collapse and gate breach only. The sim does not stop, the picture does.
-- **Particles**: explosions throw ink stipple and leave a scorch ring that fades over 6 seconds. A case going down leaves a small red cross that fades over 2 seconds. Infection of a civilian shows a red ring expanding to 8 units. Gunfire is a 1-unit ink tracer line for 60ms. No particles on UI.
-- **Reduced motion** (setting and `prefers-reduced-motion`): no shake, no hit-stop, typing is instant, screen changes are 120ms opacity only. The infection ring and placement stamp stay, because they carry information.
+| Paper | Used for | Look |
+|---|---|---|
+| Binder sheet | Case files, briefing, settings, records, editor | Ink border, 6px spine, ink title band, section number from the contents page |
+| Status board | The in-game HUD | Heavy top rule, no spine, no band |
+| Index card | What a tool or unit does | Faint blue rules, symbol beside the title |
+| Carbon form | The after-action report | `paper-2`, typed into printed boxes, with the stamp on top |
+| Telegram | Alerts | A torn strip, typed in capitals, one at a time |
+| Slip | The long-press menu | Titled with the unit and the street |
+| Divider | The pause menu | Pulled out from the right edge |
 
-## 6. Sound
+Section numbers come from the contents page only (§1 Campaign, §2 Any city, §3 Shared desk, §4 Plan editor, §5 Records, §6 Settings) and their subsections. Nothing in the HUD has a number.
 
-Everything is synthesised with WebAudio at runtime. No samples.
+## 6. Motion
 
-Voices:
-1. **Typebar**: filtered noise click with a tiny resonant body. UI presses, log lines.
-2. **Stamp**: a sine thump at 95 Hz dropping to 50 Hz plus a short paper slap of noise. Placing things, confirming.
-3. **Siren**: two detuned sawtooths through a lowpass, pitch rising and falling over 4 seconds. Only when the outbreak starts.
-4. **Report**: gunfire. Noise burst through a bandpass with a fast decay; the sniper adds a long lowpassed tail. Turrets are shorter and brighter.
-5. **Thud**: explosions. Brown noise through a falling lowpass plus a sub sine. Size scales length and pitch.
-6. **Radio**: square-wave chirp through a narrow bandpass with a burst of squelch noise. Every call-in starts with this.
-7. **Bed**: a low drone pad (detuned saws, slow filter LFO) and a four-note minor motif on a soft sine organ. Tension follows the case count: the filter opens and a pulse appears as cases rise.
+- Arriving: `cubic-bezier(.2,.8,.2,1)`. Leaving: `cubic-bezier(.4,0,1,1)`. No bounce.
+- 90ms presses, 160ms cards, 220ms panels, 420ms screens, 120ms stamps.
+- The log types at 60 characters a second.
+- Placing stamps the symbol with 4 ink specks and a 1.5px camera kick.
+- Shake only for explosions and bridge collapse, scaled by size and distance, at most 7px. 70ms hit-stop on bridge collapse and breaches.
+- Explosions throw ink specks and leave a ragged stipple scorch for 6 seconds. Gas hatches only the street cells it covers and drifts. A bomber run is drawn as a ruled line with a tick per bomb.
+- Reduced motion: no shake, no hit-stop, no typing, 120ms fades.
 
-Mix: master into a compressor. Buses: effects 0 dB, interface -8 dB, music -15 dB. Explosions duck the music by 6 dB for 400ms. At most 6 gunshots per 100ms; beyond that they are dropped, not stacked. Nothing is louder than the siren.
+## 7. Sound
 
-## 7. Copy
+All synthesised. Interface sounds have one job each: a soft key for small presses, a page turn for screen changes, a stapler for committing (placing a plan, sounding the siren), a pencil for drawing a corridor, 2 knocks on wood for "no".
 
-The game talks like a tired civil servant who is good at the job.
+The alert is the rising and falling wail; the all-clear is a steady tone. Gunfire, explosions and stamps vary pitch and filter on every hit. The music is a drone that opens up with the case count, and a 4-note figure that answers events: it states itself after the siren, lifts when a shelter fills, sours on a breach, and resolves on the all-clear. Otherwise it stays quiet.
 
-- Short declarative sentences. Varying length. Second person only in instructions.
-- Specific nouns: street names, counts, times. "Gate at Weir Lane breached", not "A gate has been breached!"
-- No exclamation marks except inside a quote from someone panicking.
-- British spelling (defence, colour, centre).
-- Numbers are always digits.
-- No em dashes in game copy. Use a full stop or a colon.
-- Ban list: Unleash, Elevate, Dive in, Embark, Seamless, Immersive, Epic, Ultimate, Next-level, Journey, Adventure awaits, Get ready.
+Buses: effects 0 dB, interface -8 dB, music -15 dB. Explosions duck the music. At most 6 shots per 100ms.
 
-Ten sample lines:
-1. Allocation: 4 260. It will not be topped up.
-2. Outbreak confirmed on Harbour Street. Nine cases. More by the minute.
-3. Bridge at Tanner's Reach is down. That cuts both ways.
-4. Gate at Weir Lane breached.
-5. Shelter at St Ida's is full. Redirect the rest.
-6. Bomber inbound on your line. Anyone under it is a statistic.
-7. Long Watch: one shot every 2.4 seconds, 230 metres. Give them a straight street and nothing else.
-8. Last case down at 04:12. Stand down.
-9. 71% of the population accounted for. The council has seen worse.
-10. You can draw a corridor. People will mostly follow it.
+## 8. Copy
 
-Tooltips state what is not obvious: numbers, counters, and when the thing is a bad idea. Never "Click to place a turret."
+Short declarative sentences. Specific nouns: street names, counts, times. No exclamation marks, British spelling, digits for numbers, no em dashes. Ban list: Unleash, Elevate, Dive in, Embark, Seamless, Immersive, Epic, Ultimate, Next-level, Journey, Adventure awaits, Get ready.
 
-## 8. Naming
+Briefings quote facts measured from the map (which bank the site is on, how many bridges, which road arrivals use), so the copy can't drift from the plan. When rule changes alter a figure, the briefing strikes out the old one and highlights the new one.
 
-Everything has a proper name. Nothing is "Level 1", "Tower 2", "Zombie Type A".
+## 9. Naming
 
-**Crowd rule**: alerted people head for the nearest shelter with room. When none is reachable they head for the nearest armed post (Wardens' Post, Hotbox, Long Watch) and wait under the guns. This is how a defensive line pulls a horde onto itself, and why placing guns is also placing people.
+One naming language for the county: English and Norse place-name roots, English saints and trades. A town on a river is named for it (Lisby-on-Wend sits on the Wend).
 
-**Your units** (structures and crews)
-- Wardens' Post: a garrison that holds a building and shoots from it.
-- Long Watch: sniper team on a roof.
-- Hotbox: automatic gun emplacement that overheats.
-- Mortar Section: area fire, slow shells, only fires on cases someone else can see.
-- Mine Strip: buried charges along a street.
-- Charge (C4): demolition charge. On a bridge it drops the bridge.
-- Shelter: holds civilians. The civil-defence triangle.
-- Barricade: a wall across a street.
-- Gate: a barricade you can open and close mid-run.
+- Units: Wardens' Post, Long Watch, Hotbox, Mortar Section, Mine Strip, Charge (C4), Shelter, Barricade, Gate.
+- Call-ins: Low Pass, Rotor Six, Drop Squad, Lance, Grey Blanket, Tin Can.
+- Cases: Shuffler, Bolter, Lump.
+- Campaign: Tarnholm, Lisby-on-Wend, Kesby Junction, Marrowgate, Rookhythe Heights, Greater Wendmouth.
 
-**Call-ins** (abilities)
-- Low Pass: a bomber run along a line you draw.
-- Rotor Six: a gun helicopter that circles a point.
-- Drop Squad: paratroopers.
-- Lance: a single missile.
-- Grey Blanket: gas cloud. Hurts cases, slows everyone.
-- Tin Can: an armoured car that drives in and holds a junction.
+## 10. Systems that shape decisions
 
-**Cases** (the office's word for zombies)
-- Shuffler: the standard case. Slow, persistent.
-- Bolter: fast and fragile. Turns up from the third city.
-- Lump: heavy and slow, soaks fire, bashes barricades.
+- **Shelters hold what their building holds**: 58 to 160 people depending on the block, more for a church or hall.
+- **Crowd rule**: alerted people head for the nearest shelter with room, by the route with fewest cases on it. With nowhere to go they run only from cases they can see, and otherwise mill about. Cases are drawn to people first, then to occupied shelters and armed posts, so guns pull stragglers in.
+- **Arrivals**: more cases walk in along a named road at a stated time, from away from the outbreak. The city isn't contained until they have arrived and been put down.
+- **Each city loses at its own line** (42% in Tarnholm down to 30% in Greater Wendmouth). Wins are bimodal (a plan that holds keeps 96% or more), so each city's Adequate and Commended thresholds sit at the 35th and 80th percentile of winning balance runs.
+- **Rule changes** open per city once it has been contained. **Requisition** appears once there is a point to spend.
+- **First night**: Tarnholm carries a checklist until it is contained once.
 
-**Cities** (campaign, in order): Tarnholm, Lissau-on-Wend, Kessel Junction, Marrowgate, Vrana Heights, Greater Ostmark. Procedural cities get generated names from the same naming rules (`src/map/names.js`): two-part compounds with river and trade roots.
+## 11. Layout
 
-**Streets** are generated from a fixed vocabulary of trades, saints, rivers and landmarks (Tanner's Reach, Weir Lane, St Ida's Row) so event messages name real places on the plan.
-
-## 9. Layout
-
-- **Spacing scale**: 4, 6, 10, 16, 26, 42 px. Deliberately not a uniform 8 grid: dense forms use 4 and 6, panels breathe at 16 and 26.
-- **Panels** are sheets of paper: square corners, 1.5px `ink` border, `paper` fill, no shadow. Every panel has a 6px `ink` binder spine on its left edge and a section number in its header (§3.2). Headers are an inverse band (paper text on ink).
-- **Buttons**: rectangles, 1.5px ink border. Pressed is inverse. Can't afford is hatched graphite, not greyed out. Focus is a 2px `marker` outline offset by 2px. Minimum touch target 44 by 44 px.
-- **Deliberate asymmetry**: the title screen is a table of contents on the left third with a live plan on the right two thirds. The HUD is dense in the top left (the threat) and sparse in the top right (only the allocation number, big). The toolbar is bottom-anchored and left-weighted so the thumb reaches the most used tools.
-- **Density**: the threat block and the after-action report are dense on purpose. Forms are dense. Everything else has room.
-- **Information hierarchy in a run**: (1) where the cases are (the map, red), (2) how many people are still out (top left, biggest number), (3) what you can afford or call in (bottom tray), (4) what just happened (the log, typed).
-- **Mobile**: landscape first. Portrait keeps the tray at the bottom and stacks the threat block above the allocation. Safe-area insets pad all edges. No hover-only information; every tooltip opens on long press and stays until dismissed.
+- Spacing: 4, 6, 10, 16, 26, 42px.
+- The title is a contents page on the left with the live plan beside it. The HUD is dense on the left (the threat) and sparse on the right (the allocation). The tray is bottom-anchored and left-weighted.
+- Phones in portrait: full-bleed plan, a two-row tray with the siren or speed controls in reach of the thumb, compact index cards, a horizontal case list.
+- Phones on their side: the tray runs down the left edge with names, the HUD keeps its tally, speed sits in the allocation board.
+- Minimum touch target 44 by 44px. No hover-only information: every card opens on tap or long press.

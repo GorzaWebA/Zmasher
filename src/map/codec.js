@@ -22,7 +22,12 @@ const q = pts => pts.map(v => Math.round(v));
 
 export function slimMap(map) {
   return {
-    name: map.name, seed: map.seed, w: map.w, h: map.h, core: map.core, style: map.style || 'custom',
+    name: map.name,
+    seed: map.seed,
+    w: map.w,
+    h: map.h,
+    core: map.core,
+    style: map.style || 'custom',
     roads: map.roads.map(r => ({ p: q(r.pts), w: r.w, k: r.kind, n: r.name })),
     rivers: (map.rivers || []).map(r => ({ p: q(r.pts), w: r.w, n: r.name })),
     sea: (map.sea || []).map(s => ({ p: q(s.pts), c: q(s.coast || []) })),
@@ -33,7 +38,13 @@ export function slimMap(map) {
 }
 export function fattenMap(s) {
   return {
-    v: 1, name: s.name, seed: s.seed, w: s.w, h: s.h, core: s.core, style: s.style,
+    v: 1,
+    name: s.name,
+    seed: s.seed,
+    w: s.w,
+    h: s.h,
+    core: s.core,
+    style: s.style,
     roads: s.roads.map(r => ({ pts: r.p, w: r.w, kind: r.k, name: r.n })),
     rivers: s.rivers.map(r => ({ pts: r.p, w: r.w, name: r.n })),
     sea: s.sea.map(x => ({ pts: x.p, coast: x.c })),

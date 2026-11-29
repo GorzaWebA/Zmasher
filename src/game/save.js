@@ -5,7 +5,18 @@ const KEY = 'zmasher.binder.v1';
 export const DEFAULT_SETTINGS = { lang: null, master: 0.8, music: 0.55, effects: 0.85, cb: false, reduced: null, uiScale: 1, fps: false };
 
 function fresh() {
-  return { v: 1, progress: {}, upgrades: [], spentPoints: 0, settings: { ...DEFAULT_SETTINGS }, achievements: {}, boards: {}, plans: {}, counters: { runs: 0, restarts: 0, editorTests: 0 }, customMaps: [] };
+  return {
+    v: 1,
+    progress: {},
+    upgrades: [],
+    spentPoints: 0,
+    settings: { ...DEFAULT_SETTINGS },
+    achievements: {},
+    boards: {},
+    plans: {},
+    counters: { runs: 0, restarts: 0, editorTests: 0 },
+    customMaps: [],
+  };
 }
 
 let data = null;
@@ -17,7 +28,9 @@ export function load() {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) data = migrate(JSON.parse(raw));
-  } catch { storageOk = false; }
+  } catch {
+    storageOk = false;
+  }
   return data;
 }
 
@@ -29,7 +42,12 @@ function migrate(d) {
 
 export function save() {
   if (!data) return;
-  try { localStorage.setItem(KEY, JSON.stringify(data)); storageOk = true; } catch { storageOk = false; }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(data));
+    storageOk = true;
+  } catch {
+    storageOk = false;
+  }
 }
 export const canStore = () => storageOk;
 
@@ -50,13 +68,23 @@ export function recordResult(key, result, band, extra = {}) {
   if (result.score > p.best) p.best = result.score;
   const board = d.boards[key] || (d.boards[key] = []);
   if (result.state === 'won') {
-    board.push({ score: result.score, rate: Math.round(result.rate * 1000) / 10, date: new Date().toISOString().slice(0, 10), mut: extra.mutators || [], coop: !!extra.coop });
+    board.push({
+      score: result.score,
+      rate: Math.round(result.rate * 1000) / 10,
+      date: new Date().toISOString().slice(0, 10),
+      mut: extra.mutators || [],
+      coop: !!extra.coop,
+    });
     board.sort((a, b) => b.score - a.score);
     board.length = Math.min(board.length, 10);
   }
   d.counters.runs++;
   save();
-  return { pointsGained: Math.max(0, band - before.band), newBest: result.score > before.best && result.state === 'won', prevBest: before.best };
+  return {
+    pointsGained: Math.max(0, band - before.band),
+    newBest: result.score > before.best && result.state === 'won',
+    prevBest: before.best,
+  };
 }
 
 function b64urlEncode(str) {
@@ -87,7 +115,9 @@ export function importCode(code) {
     data = migrate({ ...parsed, settings });
     save();
     return true;
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 export function resetAll() {
   const settings = load().settings;

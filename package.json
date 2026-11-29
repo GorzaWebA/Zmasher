@@ -6,9 +6,10 @@
   "type": "module",
   "scripts": {
     "start": "node tools/serve.mjs 8123",
-    "test": "node --test tests/*.test.mjs",
+    "test": "node --test tests/*.test.mjs && node tools/lint-design.mjs",
     "balance": "node tools/balance.mjs",
-    "shots": "node tools/shots.mjs"
+    "shots": "node tools/shots.mjs",
+    "lint": "node tools/lint-design.mjs"
   },
   "license": "MIT"
 }
