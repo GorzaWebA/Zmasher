@@ -10,22 +10,27 @@ export function setLang(l) {
   lang = DICTS[l] ? l : 'en';
   if (typeof document !== 'undefined') document.documentElement.lang = lang;
 }
-export function getLang() { return lang; }
+export function getLang() {
+  return lang;
+}
 
 export function t(key, params) {
   let s = DICTS[lang][key] ?? en[key];
   if (s == null) return key;
-  if (params) s = s.replace(/\{(\w+)\}/g, (m, k) => params[k] != null ? (typeof params[k] === 'number' ? fmt(params[k]) : params[k]) : m);
+  if (params) s = s.replace(/\{(\w+)\}/g, (m, k) => (params[k] != null ? (typeof params[k] === 'number' ? fmt(params[k]) : params[k]) : m));
   return s;
 }
 
-export function has(key) { return key in en; }
+export function has(key) {
+  return key in en;
+}
 
 // Thin space as thousands separator, as typed on the forms.
 export function fmt(n) {
   if (!Number.isFinite(n)) return String(n);
   if (!Number.isInteger(n) && Math.abs(n) < 100) return String(Math.round(n * 10) / 10);
-  const neg = n < 0, s = String(Math.round(Math.abs(n)));
+  const neg = n < 0,
+    s = String(Math.round(Math.abs(n)));
   return (neg ? '-' : '') + s.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 }
 
