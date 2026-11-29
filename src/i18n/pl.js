@@ -527,11 +527,11 @@ export default {
   'misc.update': 'Jest poprawiony segregator. Odśwież, by go użyć.',
   'misc.orient': 'Obróć urządzenie poziomo, by zobaczyć więcej planu.',
 
-  'tg.shelterFull': '{name}: pełno',
+  'tg.shelterFull': 'Schron pełny, {name}',
   'tg.arrivals': 'Kolejne: {count}, {road}',
   'tg.unitLost': 'Stracony: {unit}, {street}',
   'tg.barricadeDown': 'Barykada padła, {street}',
-  'tg.shelterBreached': '{name}: przełamane',
+  'tg.shelterBreached': 'Schron przełamany, {name}',
   'tg.gateBreached': 'Brama przełamana, {street}',
   'tg.bridgeLost': '{name}: zniszczony',
 

@@ -527,11 +527,11 @@ export default {
   'misc.update': 'A revised binder is available. Reload to use it.',
   'misc.orient': 'Turn the device sideways for more of the plan.',
 
-  'tg.shelterFull': '{name} full',
+  'tg.shelterFull': 'Shelter full, {name}',
   'tg.arrivals': '{count} more on {road}',
   'tg.unitLost': '{unit} lost, {street}',
   'tg.barricadeDown': 'Barricade down, {street}',
-  'tg.shelterBreached': '{name} breached',
+  'tg.shelterBreached': 'Shelter breached, {name}',
   'tg.gateBreached': 'Gate breached, {street}',
   'tg.bridgeLost': '{name} down',
 

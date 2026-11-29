@@ -108,7 +108,7 @@ Numbers: digits in tables, stats, times and measurements; words for one to nine 
 
 Instructions say "tap" on touch screens and "click" with a mouse; each such line has a `.mouse` twin.
 
-The telegram strip carries a headline ("ASHTHORPE ROAD FULL"); the full sentence goes in the log, which drops whole entries, never half of one.
+The telegram strip carries a headline that leads with the word, not a number ("SHELTER FULL, 37 ASHTHORPE ROAD"); the full sentence goes in the log, which drops whole entries, never half of one.
 
 Separators are commas, colons or a new line. No middle dots: in Overpass they sit off-centre.
 

@@ -527,11 +527,11 @@ export default {
   'misc.update': 'Ein überarbeiteter Ordner liegt vor. Neu laden, um ihn zu nutzen.',
   'misc.orient': 'Gerät quer halten, um mehr vom Plan zu sehen.',
 
-  'tg.shelterFull': '{name} voll',
+  'tg.shelterFull': 'Schutzraum voll, {name}',
   'tg.arrivals': 'Weitere {count}, {road}',
   'tg.unitLost': '{unit} verloren, {street}',
   'tg.barricadeDown': 'Barrikade gefallen, {street}',
-  'tg.shelterBreached': '{name} durchbrochen',
+  'tg.shelterBreached': 'Schutzraum durchbrochen, {name}',
   'tg.gateBreached': 'Tor durchbrochen, {street}',
   'tg.bridgeLost': '{name} gesprengt',
 
