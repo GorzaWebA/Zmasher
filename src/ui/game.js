@@ -1,6 +1,6 @@
 import { h, button, toast, dismiss, typeInto, ui, kbd } from './dom.js';
 import { symbolSVG } from '../render/symbols.js';
-import { t, has, fmt, clock, gridRef } from '../i18n/i18n.js';
+import { t, has, fmt, clock, gridRef, getLang } from '../i18n/i18n.js';
 import { UNITS, ABILITIES, STEER, UNIT_ORDER, ABILITY_ORDER, HOT_ZONE } from '../sim/defs.js';
 import { streetNameAt } from '../sim/placement.js';
 import { SPEEDS } from '../game/session.js';
@@ -140,8 +140,8 @@ export class GameScreen {
     const acts = h(
       'div.acts',
       null,
-      button(t('hud.restart'), () => this.app.restartRun(), { key: '⇧R', sound: 'page' }),
-      button(t('hud.replan'), () => this.app.replan(), { key: 'P', sound: 'page' }),
+      button(t('hud.restart'), () => this.endRun('restart'), { key: '⇧R', sound: 'page' }),
+      button(t('hud.replan'), () => this.endRun('replan'), { key: 'P', sound: 'page' }),
     );
     const speed = h(
       'div.speed',
@@ -507,7 +507,7 @@ export class GameScreen {
     if (tool && ABILITIES[tool] && s.phase === 'run') {
       const a = tool === 'lowpass' ? s.defaultLineFor(wx, wy) : { x: wx, y: wy };
       if (s.callIn(tool, a.x, a.y, a.x2, a.y2)) {
-        if (tool === 'lowpass') this.tick('callin');
+        if (tool === 'lowpass') this.watchLowPass();
         this.setTool(null);
       }
       return;
@@ -659,7 +659,7 @@ export class GameScreen {
       const a = this.aim;
       const line = Math.hypot(a.x2 - a.x, a.y2 - a.y) < 12 ? s.defaultLineFor(a.x, a.y) : a;
       if (s.callIn('lowpass', line.x, line.y, line.x2, line.y2)) {
-        this.tick('callin');
+        this.watchLowPass();
         this.setTool(null);
       }
       this.aim = null;
@@ -761,6 +761,20 @@ export class GameScreen {
     this.tick('siren');
     if (this.els.checklist) this.els.checklist.classList.add('small');
     this.refresh();
+  }
+
+  // Throwing a night away asks twice once there's more than ten seconds of it to lose, whichever way you ask.
+  endRun(how) {
+    const s = this.session;
+    if (s.phase !== 'run') return;
+    const armed = this.endArmed?.how === how && performance.now() - this.endArmed.at < 2500;
+    if (s.sim.time < 10 || armed) {
+      this.endArmed = null;
+      return how === 'restart' ? this.app.restartRun() : this.app.replan();
+    }
+    this.endArmed = { how, at: performance.now() };
+    audio.ui('tick');
+    toast(t(how === 'restart' ? 'hud.restartAgain' : 'hud.replanAgain'), { ms: 2500, urgent: true });
   }
 
   setSpeed(i) {
@@ -878,17 +892,39 @@ export class GameScreen {
     this.els.checklist.querySelector('.count').textContent = `${this.ticks.size}/${TUTORIAL.length}`;
     this.els.checkList.replaceChildren(
       ...TUTORIAL.map(k =>
-        h(`li${this.ticks.has(k) ? '.done' : this.skipped?.has(k) ? '.skipped' : ''}${k === next ? '.next' : ''}`, null, h('i'), t('tut.' + k)),
+        h(
+          `li${this.ticks.has(k) ? '.done' : this.skipped?.has(k) ? '.skipped' : ''}${k === next ? '.next' : ''}`,
+          null,
+          h('i'),
+          t('tut.' + k),
+        ),
       ),
     );
     if (!next) {
-      this.els.checkList.replaceChildren(h('li.next', null, h('i'), t('tut.done')));
+      const missed = TUTORIAL.filter(k => !this.ticks.has(k)).length;
+      this.els.checkList.replaceChildren(h('li.next', null, h('i'), missed ? t('tut.doneSkipped', { n: missed }) : t('tut.done')));
       setTimeout(() => {
         dismiss(this.els.checklist);
         this.els.checklist = null;
       }, 5000);
     }
   }
+  // "Along a street full of cases": the step ticks only if the bomber actually puts cases down.
+  watchLowPass() {
+    if (!this.ticks) return;
+    const sim = this.session.sim,
+      before = sim.stats.killsBy.lowpass || 0;
+    clearInterval(this.lowPassWatch);
+    const started = sim.time;
+    this.lowPassWatch = setInterval(() => {
+      if (this.ended || this.session.sim !== sim) return clearInterval(this.lowPassWatch);
+      if ((sim.stats.killsBy.lowpass || 0) > before) {
+        clearInterval(this.lowPassWatch);
+        this.tick('callin');
+      } else if (sim.time - started > 12) clearInterval(this.lowPassWatch);
+    }, 250);
+  }
+
   // The first-night steps make spatial promises, so they're checked against the plan, not the unit type.
   checkStep(type, rec) {
     const s = this.session;
@@ -899,9 +935,7 @@ export class GameScreen {
       if (near >= 6) this.tick('shelter');
     } else if (type === 'wardens') {
       const shelters = s.placements.filter(p => p.type === 'shelter');
-      const between = s.outbreaks.some(o =>
-        shelters.some(p => distToSeg(rec.x, rec.y, o.x, o.y, p.doorX ?? p.x, p.doorY ?? p.y) < 60),
-      );
+      const between = s.outbreaks.some(o => shelters.some(p => distToSeg(rec.x, rec.y, o.x, o.y, p.doorX ?? p.x, p.doorY ?? p.y) < 60));
       if (between) this.tick('wardens');
     } else if (type === 'barricade' || type === 'gate') this.tick('block');
   }
@@ -919,13 +953,17 @@ export class GameScreen {
     p.append(h('span.t', null, clock(e.t)), text);
     const params = { ...e.params };
     if (params.unit) params.unit = t('unit.' + params.unit);
-    if ('street' in params && !params.street) params.street = e.x != null ? t('misc.square', { ref: gridRef(e.x, e.y) }) : t('misc.thatStreet');
+    if (typeof params.rate === 'string' && getLang() !== 'en') params.rate = params.rate.replace('.', ',');
+    if ('street' in params && !params.street)
+      params.street = e.x != null ? t('misc.square', { ref: gridRef(e.x, e.y) }) : t('misc.thatStreet');
     const msg = t('ev.' + e.key, params);
     // The log keeps whole entries: measure the full line, drop the oldest entries until it fits, then type it.
     const log = this.els.log;
     text.textContent = msg;
     log.append(p);
-    while (log.children.length > 1 && log.scrollHeight > log.clientHeight + 1) log.firstElementChild.remove();
+    // The log stacks from the bottom, so overflow goes upward: drop entries whose top is above the strip.
+    const top = log.getBoundingClientRect().top + 2;
+    while (log.children.length > 1 && log.firstElementChild.getBoundingClientRect().top < top) log.firstElementChild.remove();
     typeInto(text, msg, { reduced: this.app.reduced });
     audio.typebar(0.5);
     const lines = log.querySelectorAll('p');
@@ -937,7 +975,13 @@ export class GameScreen {
     // The strip is the headline; the full sentence is in the log underneath.
     const head = has('tg.' + e.key) ? t('tg.' + e.key, params) : msg;
     if (['bridgeLost', 'gateBreached', 'shelterBreached', 'barricadeDown', 'unitLost', 'arrivals'].includes(e.key))
-      toast(head, { level: 'bad', sub: e.x != null ? gridRef(e.x, e.y) : undefined, urgent: e.key === 'shelterBreached', stale, ms: Math.max(1400, ms) });
+      toast(head, {
+        level: 'bad',
+        sub: e.x != null ? gridRef(e.x, e.y) : undefined,
+        urgent: e.key === 'shelterBreached',
+        stale,
+        ms: Math.max(1400, ms),
+      });
     else if (e.key === 'shelterFull') toast(head, { level: 'good', stale, ms: Math.max(1400, ms) });
     if (e.key === 'shelterFull') audio.motif('full');
     if (e.key === 'shelterBreached') audio.motif('breach');
@@ -1193,6 +1237,9 @@ export class GameScreen {
       e.preventDefault();
       return this.switchOfficer(1 - s.officer);
     }
+    // Run keys come before tool keys: R is a call-in in towns with four of them, Shift+R is always Restart.
+    if (s.phase === 'run' && (k === 'r' || k === 'R') && e.shiftKey) return this.endRun('restart');
+    if (s.phase === 'run' && (k === 'p' || k === 'P') && !e.shiftKey) return this.endRun('replan');
     const mapped = this.keyMap[k.toUpperCase()];
     if (mapped) return this.setTool(this.tool === mapped ? null : mapped);
     if (s.phase === 'run') {
@@ -1202,15 +1249,6 @@ export class GameScreen {
       }
       if (k === ',' || k === '<') return this.setSpeed(Math.max(1, s.speedIndex - 1));
       if (k === '.' || k === '>') return this.setSpeed(s.speedIndex + 1);
-      // Restart sits off the call-in row (R is a call-in key) and asks twice once there's night to lose.
-      if ((k === 'r' || k === 'R') && e.shiftKey) {
-        if (s.sim.time < 10 || (this.restartArmed && performance.now() - this.restartArmed < 2000)) return this.app.restartRun();
-        this.restartArmed = performance.now();
-        audio.ui('tick');
-        toast(t('hud.restartAgain'), { ms: 2000 });
-        return;
-      }
-      if (k === 'p' || k === 'P') return this.app.replan();
     }
     const cam = this.app.renderer.cam;
     if (k === 'ArrowLeft') cam.panBy(60, 0, false);

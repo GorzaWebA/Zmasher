@@ -67,6 +67,8 @@ export function autoPlan(map, grid, mission, outbreaks, strategy = 'sensible', s
       spent += UNITS.shelter.cost;
     }
   }
+  // The street-closing plan closes first and guards with what's left, so its closures are never priced out.
+  if (strategy === 'closer') closeStreets({ map, grid, outbreaks, placements, tryAt, allowed, budget: () => budget, civ });
   // Every shelter gets a guard on the door; cases come to shelters in the end.
   for (const p of placements.filter(q => q.type === 'shelter'))
     if (budget > UNITS.wardens.cost * 2) ring('wardens', p.doorX ?? p.x, p.doorY ?? p.y, 34, 1);
@@ -81,7 +83,6 @@ export function autoPlan(map, grid, mission, outbreaks, strategy = 'sensible', s
   }
 
   if (strategy === 'closer') {
-    closeStreets({ map, grid, outbreaks, placements, tryAt, allowed, budget: () => budget, civ });
     while (budget > UNITS.wardens.cost) {
       const o = rng.pick(outbreaks);
       if (!ring('wardens', o.x, o.y, rng.range(70, 130), 1)) break;
@@ -147,7 +148,17 @@ function streetPaths(grid, x, y) {
   const n = grid.cols * grid.rows,
     prev = new Int32Array(n).fill(-1),
     walk = c => grid.terrain[c] !== T.LAND && grid.terrain[c] !== T.WATER && grid.terrain[c] !== T.RAIL;
-  const start = Math.floor(y / CELL) * grid.cols + Math.floor(x / CELL);
+  // Start from the nearest street cell, since a crowd's centre can fall inside a block.
+  let start = Math.floor(y / CELL) * grid.cols + Math.floor(x / CELL);
+  for (let r = 1; r < 12 && !walk(start); r++)
+    for (let dy = -r; dy <= r && !walk(start); dy++)
+      for (let dx = -r; dx <= r; dx++) {
+        const c = (Math.floor(y / CELL) + dy) * grid.cols + Math.floor(x / CELL) + dx;
+        if (c >= 0 && c < n && walk(c)) {
+          start = c;
+          break;
+        }
+      }
   const queue = new Int32Array(n);
   let head = 0,
     tail = 0;
@@ -183,19 +194,21 @@ function closeStreets({ map, grid, outbreaks, placements, tryAt, allowed, budget
   const shelters = placements.filter(p => p.type === 'shelter');
   for (const o of outbreaks) {
     const prev = streetPaths(grid, o.x, o.y);
-    for (const s of shelters) {
+    const nearest = [...shelters].sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y)).slice(0, 2);
+    let mined = false;
+    for (const s of nearest) {
       const path = pathTo(grid, prev, s.doorX ?? s.x, s.doorY ?? s.y);
       if (!path || path.length < 40) continue;
       const pts = path.length / 2;
-      const type = allowed.includes('gate') && budget() > UNITS.gate.cost + 400 ? 'gate' : 'barricade';
+      const type = allowed.includes('gate') && budget() > UNITS.gate.cost + 150 ? 'gate' : 'barricade';
       for (let f = 0.45; f <= 0.75; f += 0.05) {
         const i = Math.floor(pts * f) * 2;
         if (tryAt(type, path[i], path[i + 1])) break;
       }
-      if (allowed.includes('mines') && budget() > UNITS.mines.cost + 400) {
-        for (let f = 0.25; f <= 0.4; f += 0.05) {
+      if (!mined && allowed.includes('mines') && budget() > UNITS.mines.cost + 150) {
+        for (let f = 0.25; f <= 0.4 && !mined; f += 0.05) {
           const i = Math.floor(pts * f) * 2;
-          if (tryAt('mines', path[i], path[i + 1])) break;
+          if (tryAt('mines', path[i], path[i + 1])) mined = true;
         }
       }
     }
@@ -208,7 +221,14 @@ function closeStreets({ map, grid, outbreaks, placements, tryAt, allowed, budget
     const k = Math.floor(y / G) * gc + Math.floor(x / G);
     dens.set(k, (dens.get(k) || 0) + 1);
   }
-  const [top] = [...dens].sort((a, b) => b[1] - a[1]);
+  // The corridor serves the biggest crowd that doesn't already have a shelter on top of it.
+  const far = ([k]) => {
+    const x = ((k % gc) + 0.5) * G,
+      y = (Math.floor(k / gc) + 0.5) * G;
+    return shelters.every(s => Math.hypot(s.x - x, s.y - y) > 120) && outbreaks.every(o => Math.hypot(o.x - x, o.y - y) > 80);
+  };
+  const top = [...dens].sort((a, b) => b[1] - a[1]).find(far);
+  if (!top) return;
   const cx = ((top[0] % gc) + 0.5) * G,
     cy = (Math.floor(top[0] / gc) + 0.5) * G;
   const near = shelters.reduce((a, s) => (Math.hypot(s.x - cx, s.y - cy) < Math.hypot(a.x - cx, a.y - cy) ? s : a));

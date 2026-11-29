@@ -3,6 +3,7 @@ import { t, fmt, clock, gridRef } from '../i18n/i18n.js';
 import { PAL, TINT } from '../render/palette.js';
 import { audio } from '../audio/audio.js';
 import { bandFor, STANDARD } from '../game/campaign.js';
+import { realBreak } from '../game/session.js';
 import { recordResult } from '../game/save.js';
 import { evaluate } from '../game/achievements.js';
 import { symbolSVG } from '../render/symbols.js';
@@ -27,9 +28,7 @@ export class ResultsScreen {
       : { pointsGained: 0, newBest: false, prevBest: 0 };
     const fresh = evaluate({ result: r, band, mission: s.mission, mutators: s.mutators, coop: s.coop, custom: s.custom, sim });
     const won = r.state === 'won';
-    const bp = sim.breakPoint();
-    // A break only counts if it came after the opening minute or the city was lost; otherwise it held.
-    this.bp = bp && (bp.t > 45 || !won) ? bp : null;
+    this.bp = realBreak(sim);
     const spent = r.stats.spent.reduce((a, b) => a + b, 0),
       budget = sim.budget.reduce((a, b) => a + b, 0);
     const box = (label, value, cls = '') => h(`div.box${cls ? '.' + cls : ''}`, null, h('span', null, label), h('b', null, value));

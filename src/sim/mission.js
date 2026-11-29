@@ -57,16 +57,15 @@ function scatterSites(map, grid, mission, sites) {
     const parts = mission.scatter;
     const each = Math.max(1, Math.ceil((s.count / parts) * 1.4));
     out.push({ ...s, count: each });
+    // Scattered means scattered: the extra sites land anywhere in the town, at least a sixth of its width apart.
+    const gap = Math.min(map.w, map.h) / 6;
     for (let k = 1; k < parts; k++) {
-      for (let tries = 0; tries < 200; tries++) {
-        const a = rng.range(0, Math.PI * 2),
-          r = rng.range(90, 230);
-        const x = s.x + Math.cos(a) * r,
-          y = s.y + Math.sin(a) * r;
-        if (x < 40 || y < 40 || x > map.w - 40 || y > map.h - 40) continue;
+      for (let tries = 0; tries < 400; tries++) {
+        const x = rng.range(60, map.w - 60),
+          y = rng.range(60, map.h - 60);
         const c = Math.floor(y / CELL) * grid.cols + Math.floor(x / CELL);
         if (grid.terrain[c] !== T.ROAD) continue;
-        if (out.some(o => Math.hypot(o.x - x, o.y - y) < 70)) continue;
+        if (out.some(o => Math.hypot(o.x - x, o.y - y) < gap) || sites.some(o => Math.hypot(o.x - x, o.y - y) < gap)) continue;
         out.push({ x, y, count: each, street: streetNameAt(map, grid, x, y) });
         break;
       }

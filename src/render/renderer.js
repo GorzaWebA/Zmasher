@@ -72,6 +72,7 @@ export class Renderer {
     this.base = c;
     // Mip levels: downscaling a 7-megapixel plan every frame is what makes phones stutter.
     this.mips = [c];
+    this.veils = null;
     let src = c;
     for (let k = 0; k < 2; k++) {
       const m = makeCanvas(Math.ceil(src.width / 2), Math.ceil(src.height / 2));
@@ -82,6 +83,22 @@ export class Renderer {
       src = m;
     }
     this.detail = null;
+  }
+
+  veiled(base) {
+    this.veils ||= new Map();
+    let v = this.veils.get(base);
+    if (!v) {
+      v = makeCanvas(base.width, base.height);
+      const g = v.getContext('2d');
+      g.drawImage(base, 0, 0);
+      g.fillStyle = rgba(PAL.paper, TINT.half);
+      const M = SHEET_MARGIN,
+        k = base.width / (this.map.w + 2 * M);
+      g.fillRect(M * k, M * k, this.map.w * k, this.map.h * k);
+      this.veils.set(base, v);
+    }
+    return v;
   }
 
   baseFor(devicePxPerUnit) {
@@ -319,20 +336,32 @@ export class Renderer {
     if (now < this.hitStopUntil) return;
     const { ctx, cam, dpr } = this;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = PAL.desk;
-    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-    if (!this.map) return;
-    const z = cam.zoom;
-    ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * cam.ox, dpr * cam.oy);
     const M = SHEET_MARGIN;
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(this.baseFor(z * dpr), -M, -M, this.map.w + 2 * M, this.map.h + 2 * M);
-    const d = this.detail;
-    if (d && Math.abs(d.zoom - z) / z < 0.3) ctx.drawImage(d.canvas, d.x0, d.y0, d.w, d.h);
-
+    const z = cam.zoom;
+    // The desk only needs painting where the sheet doesn't reach.
+    const [sx0, sy0] = this.map ? cam.toScreen(-M, -M) : [1, 1],
+      [sx1, sy1] = this.map ? cam.toScreen(this.map.w + M, this.map.h + M) : [0, 0];
+    if (!(sx0 <= 0 && sy0 <= 0 && sx1 >= cam.w && sy1 >= cam.h)) {
+      ctx.fillStyle = PAL.desk;
+      ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    }
+    if (!this.map) return;
+    ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * cam.ox, dpr * cam.oy);
+    // A struggling device at its lowest resolution also stops filtering the base plan; the mips keep it legible.
+    ctx.imageSmoothingEnabled = !(this.dprCap === 1 && this.frameAvg > 26);
     const sim = view.sim;
     // Screen the base plan back under the overprint, as thematic maps do, so people read at any zoom.
-    const veil = view.veil ?? (sim || view.replay ? TINT.half : view.ghosts ? TINT.light : 0);
+    let veil = view.veil ?? (sim || view.replay ? TINT.half : view.ghosts ? TINT.light : 0);
+    const d = this.detail;
+    const detail = d && Math.abs(d.zoom - z) / z < 0.3;
+    const base = this.baseFor(z * dpr);
+    // With no detail layer on top, the veil is baked into a copy of the base once instead of painted every frame.
+    if (veil === TINT.half && !detail) {
+      ctx.drawImage(this.veiled(base), -M, -M, this.map.w + 2 * M, this.map.h + 2 * M);
+      veil = 0;
+    } else ctx.drawImage(base, -M, -M, this.map.w + 2 * M, this.map.h + 2 * M);
+    if (detail) ctx.drawImage(d.canvas, d.x0, d.y0, d.w, d.h);
+    ctx.imageSmoothingEnabled = true;
     if (veil) {
       ctx.fillStyle = rgba(PAL.paper, veil);
       ctx.fillRect(0, 0, this.map.w, this.map.h);
@@ -361,12 +390,24 @@ export class Renderer {
       this.drawEffects(sim, view.alpha ?? 1);
       ctx.restore();
     } else {
+      this.pencilLabel = null;
       if (view.pencil) this.drawPencil(view.pencil);
       if (view.ghosts) this.drawGhostPeople(view.ghosts);
     }
     this.labelBoxes = [];
     if (view.outbreaks && (!sim || sim.time < 6)) this.drawOutbreaks(view.outbreaks, sim ? 1 - sim.time / 6 : 1);
     if (view.arrivals?.length) this.drawArrivals(view.arrivals, view.clock);
+    // The pencil's note goes in after the outbreak and arrival labels, and moves rather than overprints them.
+    if (!sim && this.pencilLabel) {
+      const { text, x, y } = this.pencilLabel,
+        d = 34 + this.px(10);
+      this.label(text, x, y, PAL.graphite, 12, 'mono', 'center', true, [
+        [0, -d],
+        [0, d],
+        [0, -d - this.px(16)],
+        [0, d + this.px(16)],
+      ]);
+    }
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, 0, this.map.w, this.map.h);
@@ -378,7 +419,8 @@ export class Renderer {
     if (view.preview) this.drawPreview(view.preview);
     if (view.replay) this.drawReplay(view.replay);
     if (view.sketch) this.drawSketch(view.sketch);
-    if (view.note) this.label(view.note.text, view.note.x, view.note.y - this.px(22), view.note.tone === 'ink' ? PAL.ink : PAL.infection, 14, 'ui');
+    if (view.note)
+      this.label(view.note.text, view.note.x, view.note.y - this.px(22), view.note.tone === 'ink' ? PAL.ink : PAL.infection, 14, 'ui');
     if (sim && sim.rules.dark) {
       ctx.fillStyle = rgba(PAL.ink, TINT.light);
       ctx.fillRect(-M, -M, this.map.w + 2 * M, this.map.h + 2 * M);
@@ -584,7 +626,10 @@ export class Renderer {
     const { ctx } = this;
     const S = view.symbolPx || Math.max(13, Math.min(24, 9 + 13 * this.cam.zoom));
     const shown = units.filter(
-      u => u.alive !== false && u.type !== 'mines' && (!(u.type === 'barricade' || u.type === 'gate') || view.selectedId === u.id || view.showSpans),
+      u =>
+        u.alive !== false &&
+        u.type !== 'mines' &&
+        (!(u.type === 'barricade' || u.type === 'gate') || view.selectedId === u.id || view.showSpans),
     );
     // Symbols claim their space first, so no label lands on one drawn later.
     for (const u of shown) {
@@ -780,7 +825,7 @@ export class Renderer {
       ctx.setLineDash([this.px(5), this.px(3)]);
       ctx.stroke();
       ctx.setLineDash([]);
-      this.label(t('map.lastNight', { time: clock(p.broke.t) }), p.broke.x, p.broke.y - 34 - this.px(10), PAL.graphite, 12, 'mono');
+      this.pencilLabel = { text: t('map.lastNight', { time: clock(p.broke.t) }), x: p.broke.x, y: p.broke.y };
     }
   }
 

@@ -142,6 +142,7 @@ One naming language for the county: English and Norse place-name roots, English 
 - The title is a contents page on the left with the live plan beside it. The campaign leads with the next file and a box per town; the other sections are a small index below. Settings and Records are pages that turn over it, not modals. The HUD is dense on the left (the threat) and sparse on the right (the allocation). The tray is bottom-anchored and left-weighted.
 - Phones in portrait: full-bleed plan, a two-row tray with the siren or speed controls in reach of the thumb, compact index cards, a horizontal case list.
 - Phones on their side: the tray runs down the left edge with names, the HUD keeps its tally, speed sits in the allocation board.
+- Throwing a night away asks twice once there's more than ten seconds of it to lose, from the button, Shift+R or P alike; run keys are handled before tool keys, so R stays a call-in.
 - Minimum touch target 44 by 44px. No hover-only information: every card opens on tap or long press.
 
 ## 12. Review notes we didn't take, and what hasn't been done

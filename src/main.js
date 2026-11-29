@@ -266,7 +266,7 @@ class App {
     this.fitTo({
       wide: { right: Math.min(470, innerWidth * 0.46) },
       portrait: { bottom: innerHeight * 0.55 },
-      side: { right: Math.min(410, innerWidth * 0.5) },
+      side: { left: Math.min(420, innerWidth * 0.5) + 16 },
     });
   }
 
@@ -402,6 +402,8 @@ class App {
 
   showResults(session) {
     clearStrips();
+    // Once the first night is contained, the checklist has done its job.
+    if (session.sim?.result?.state === 'won') session.tutorial = false;
     this.setScreen(new ResultsScreen(this, session));
   }
 

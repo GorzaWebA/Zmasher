@@ -34,7 +34,12 @@ export class CoverScreen {
         this.app.lastAnyName ? t('cover.anycity.r', { name: this.app.lastAnyName }) : t('cover.anycity.none'),
         () => this.app.openAnyCity(),
       ],
-      ['3', 'cover.coop', coopRuns === 0 ? t('cover.coop.none') : coopRuns === 1 ? t('cover.coop.one') : t('cover.coop.r', { n: coopRuns }), () => this.app.openFiles({ coop: true })],
+      [
+        '3',
+        'cover.coop',
+        coopRuns === 0 ? t('cover.coop.none') : coopRuns === 1 ? t('cover.coop.one') : t('cover.coop.r', { n: coopRuns }),
+        () => this.app.openFiles({ coop: true }),
+      ],
       ['4', 'cover.editor', t('cover.editor.r', { name: sheetName || 'Brennwick' }), () => this.app.openEditor()],
       ['5', 'cover.records', t('cover.records.r', { got, total: ACHIEVEMENTS.length }), () => this.app.openRecords()],
       ['6', 'cover.settings', t('cover.settings.r', { lang, vol: Math.round(d.settings.master * 100) }), () => this.app.openSettings()],
@@ -66,9 +71,21 @@ export class CoverScreen {
           h('span.r', null, nextCity ? t('cover.next', { city: nextCity.name }) : t('cover.allDone')),
         ),
       ),
-      rows.slice(1).map(([n, key, right, fn]) =>
-        h('li', null, h('button', { type: 'button', onclick: open(fn) }, h('span.n', null, '§' + n), h('span.t', null, t(key)), h('span.r', null, right))),
-      ),
+      rows
+        .slice(1)
+        .map(([n, key, right, fn]) =>
+          h(
+            'li',
+            null,
+            h(
+              'button',
+              { type: 'button', onclick: open(fn) },
+              h('span.n', null, '§' + n),
+              h('span.t', null, t(key)),
+              h('span.r', null, right),
+            ),
+          ),
+        ),
     );
     const body = [
       h('div.cover-form', null, h('span.label', null, t('cover.form')), h('span.label', null, t('cover.rev'))),
@@ -332,8 +349,7 @@ export class FilesScreen {
       if (this.left) return;
       this.left = true;
       this.app.openCity(this.index, { coop: this.coop, mutators: [...this.mutators] });
-    }
-    else if (e.key === 'ArrowDown' && this.index < CITIES.length - 1 && this.unlocked(this.index + 1)) this.select(this.index + 1);
+    } else if (e.key === 'ArrowDown' && this.index < CITIES.length - 1 && this.unlocked(this.index + 1)) this.select(this.index + 1);
     else if (e.key === 'ArrowUp' && this.index > 0) this.select(this.index - 1);
   }
 }
@@ -409,11 +425,10 @@ export class AnyCityScreen {
       button(t('files.draw'), () => this.go(), { cls: 'primary', key: 'Enter', sound: 'staple' }),
     );
     this.el = sheet({
-      cls: 'brief',
+      cls: 'brief.any',
       sec: '§2',
       title: t('files.anyTitle'),
       body: [
-        primary,
         h('p.note', null, t('files.anyPrompt')),
         input,
         h('h3.label', { style: { margin: '16px 0 6px' } }, t('files.anyStyle')),
@@ -421,6 +436,7 @@ export class AnyCityScreen {
         h('h3.label', { style: { margin: '0 0 6px' } }, t('files.anySize')),
         sizeTabs,
         button(t('files.osm'), () => this.app.tryOSM(input.value.trim(), this.style, this.size), { cls: 'ghost' }),
+        primary,
       ],
     });
     ui().append(this.el);

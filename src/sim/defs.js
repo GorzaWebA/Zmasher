@@ -1,4 +1,5 @@
-// Every tunable number lives here. Values were set by tools/balance.mjs runs; see notes/balance.txt.
+// Every tunable number lives here. Unit and case stats are judged, not measured: the balance runs vary plans
+// and seeds, not these values. notes/tuning.md says which numbers have been measured.
 // Distances are plan units (roughly metres), times are seconds, speeds are units per second.
 
 export const TICK = 1 / 20;

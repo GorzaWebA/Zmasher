@@ -466,6 +466,7 @@ textarea { padding: var(--s2) var(--s3); min-height: 70px; resize: vertical; fon
   .files .case .name { font-size: var(--t14); }
   .files .case.locked .seal { font: 700 var(--t12)/1 var(--f-ui); text-transform: uppercase; letter-spacing: .06em; }
   .brief { width: min(420px, 50vw); left: calc(var(--s2) + var(--safe-l)); right: auto; top: calc(var(--s2) + var(--safe-t) + 118px); bottom: calc(var(--s2) + var(--safe-b)); max-height: none; }
+  .brief.any { top: calc(var(--s2) + var(--safe-t)); }
   .brief .primary-row { bottom: calc(-1 * var(--s2)); margin: var(--s3) calc(-1 * var(--s2)) calc(-1 * var(--s2)); padding: var(--s2); }
   .report { width: min(460px, 56vw); top: calc(var(--s2) + var(--safe-t)); bottom: calc(var(--s2) + var(--safe-b)); right: calc(var(--s2) + var(--safe-r)); }
   .stamp { font-size: var(--t32); }

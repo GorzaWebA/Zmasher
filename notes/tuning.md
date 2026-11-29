@@ -38,7 +38,7 @@ Prices are in fives because the price list is: 70 for a Barricade up to 620 for 
 
 ## Rule changes (measured)
 
-Each multiplier is twice the survival the rule cost the planners across all six towns, rounded to 0.05, with a floor of ×1.05. From `notes/rules.txt`: Sprinters cost 20 points (×1.40), Rush hour 17 (×1.35), Blackout 8.5 (×1.15). Swarm cost 3, and Scattered, Rotten timber and Deaf town cost the planners nothing (Scattered and Rotten timber actually helped them), so those four pay the floor. A person may find them harder; the measurement says what it says.
+Each multiplier is twice the survival the rule cost the planners across all six towns, rounded to 0.05. A rule that costs less than five points pays nothing, because five points is about the spread between runs of the same night. From `notes/rules.txt` (48 nights per rule): Sprinters cost 23 points (×1.45), Rush hour 20 (×1.40), Scattered 15 (×1.30), Blackout 10 (×1.20), Swarm 8 and Rotten timber 8 (×1.15 each). Deaf town cost 2.5, inside the noise, so it pays ×1.00 and is there for the change of pace. Scattered used to drop its extra sites near the first one and measurably made nights easier; it now spreads them across the town.
 
 ## Upgrades (judged, not measured)
 
@@ -50,4 +50,6 @@ Improvements cost one or two points, 11 for the whole list. A campaign town is w
 
 ## The planners
 
-`none` builds nothing; `callins` builds nothing and uses every call-in; `random` spends at random; `turtle`, `sensible` and `balanced` shelter the biggest crowds and guard doors and approaches; `closer` shelters crowds, puts a gate or barricade on each outbreak's shortest street route to a shelter, lays a mine strip near the site and draws a corridor from the biggest crowd. None of them detonates a charge or sets a hold point, so those two are untested by the bots.
+`none` builds nothing; `callins` builds nothing and uses every call-in; `random` spends at random; `turtle`, `sensible` and `balanced` shelter the biggest crowds and guard doors and approaches; `closer` shelters crowds, then puts a gate or barricade on each outbreak's route to its two nearest shelters, a mine strip near each site and a corridor from the biggest unsheltered crowd, and guards with what's left. None of them detonates a charge or sets a hold point, so those two are untested by the bots.
+
+What the table says about closures: `closer` keeps up with the other planners on Tarnholm and wins about one night in eight elsewhere, but it's the weakest on Lisby-on-Wend, where gates on the shortest routes also slow the people heading for shelter. The briefings no longer claim that gates beat guns anywhere; that claim is waiting for a person to test it.

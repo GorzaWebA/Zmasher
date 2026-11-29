@@ -1,5 +1,5 @@
 import { audio } from '../audio/audio.js';
-import { t } from '../i18n/i18n.js';
+import { t, getLang } from '../i18n/i18n.js';
 
 export function h(tag, attrs, ...kids) {
   const [name, ...classes] = tag.split('.');
@@ -185,4 +185,7 @@ export async function copyText(text) {
 }
 
 // Survival as the forms print it: floored to a tenth, so 34.6% never shows as 35%.
-export const pct = rate => (Math.floor(rate * 1000) / 10).toFixed(1) + '%';
+export const pct = rate => {
+  const s = (Math.floor(rate * 1000) / 10).toFixed(1) + '%';
+  return getLang() === 'en' ? s : s.replace('.', ',');
+};

@@ -312,23 +312,31 @@ export class Session {
   // shelters fell, so the next plan is drawn over the evidence of the last one.
   backToPlan() {
     const sim = this.sim;
-    if (sim?.result) {
+    if (sim && sim.time > 5) {
       const pts = sim.infectionPoints,
         marks = [];
       const every = Math.max(1, Math.ceil(pts.length / 3 / 500));
       for (let i = 0; i < pts.length; i += 3 * every) marks.push(pts[i], pts[i + 1]);
-      const bp = sim.breakPoint();
       this.pencil = {
         marks,
-        broke: bp && (bp.t > 45 || sim.result.state !== 'won') ? bp : null,
+        broke: realBreak(sim),
         fallen: sim.units.filter(u => !u.alive && (u.type === 'shelter' || u.type === 'gate' || u.type === 'barricade')).map(u => [u.x, u.y]),
-        state: sim.result.state,
-        time: sim.result.time,
+        state: sim.result?.state || 'running',
+        time: sim.time,
       };
     }
     this.phase = 'plan';
     this.sim = null;
   }
+}
+
+// A break is the 20-second window that cost the town a real share of its people after the opening, or any
+// window on a night that was lost. Three infections next to the outbreak at 01:07 are the outbreak, not a break.
+export function realBreak(sim) {
+  const bp = sim.breakPoint();
+  if (!bp) return null;
+  if (sim.result && sim.result.state !== 'won') return bp;
+  return bp.t > 60 && bp.count >= Math.max(6, sim.population * 0.02) ? bp : null;
 }
 
 export { K, t };

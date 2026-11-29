@@ -87,7 +87,8 @@ if (!isMainThread) {
     ),
   );
   if (rulesMode) {
-    // A rule's multiplier is twice the survival it costs, so a rule that loses a tenth of the town pays x1.2.
+    // A rule's multiplier is twice the survival it costs, so a rule that loses a tenth of the town pays x1.2. A rule that
+    // costs less than five points, which is about the spread between runs of the same night, pays nothing.
     const base = results.filter(r => !r.rule);
     const avg = rs => rs.reduce((a, r) => a + r.rate, 0) / rs.length;
     const b = avg(base),
@@ -95,14 +96,14 @@ if (!isMainThread) {
     const out = [
       `Zmasher rule changes, ${new Date().toISOString().slice(0, 16)}: ${cities.length} towns x balanced and closer planners x ${variants} variants each`,
       '',
-      'rule         runs   won   avg alive   cost in survival   multiplier (1 + 2 x cost, nearest 0.05)',
+      'rule         runs   won   avg alive   cost in survival   multiplier (1 + 2 x cost, nearest 0.05; under 5 pts pays nothing)',
       `standard     ${String(base.length).padStart(4)}  ${String(bw).padStart(4)}   ${(b * 100).toFixed(1).padStart(6)}%`,
     ];
     for (const rule of MUTATOR_ORDER) {
       const rs = results.filter(r => r.rule === rule);
       const a = avg(rs),
         cost = Math.max(0, b - a);
-      const mul = Math.max(1.05, Math.round((1 + 2 * cost) * 20) / 20);
+      const mul = cost < 0.05 ? 1 : Math.round((1 + 2 * cost) * 20) / 20;
       out.push(
         `${rule.padEnd(12)} ${String(rs.length).padStart(4)}  ${String(rs.filter(r => r.won).length).padStart(4)}   ${(a * 100).toFixed(1).padStart(6)}%   ${(cost * 100).toFixed(1).padStart(10)} pts       x${mul.toFixed(2)}`,
       );
