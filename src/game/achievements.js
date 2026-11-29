@@ -23,7 +23,7 @@ const RULES = {
   cleanhands: c => c.won && c.r.ownFire === 0,
   bridges: c => c.s.bridgesLost >= 3,
   thrift: c => c.won && c.spentFrac < 0.6,
-  nooutside: c => c.r.sheltered >= c.r.population * 0.5,
+  nooutside: c => c.r.state === 'won' && c.r.sheltered >= c.r.population * 0.5,
   lastminute: c => c.won && c.timeLimit - c.r.time < 30,
   mutator: c => c.won && c.mutators.length >= 3,
   nobreach: c => c.won && c.shelters >= 3 && !c.s.sheltersBreached && !c.s.gatesBreached,

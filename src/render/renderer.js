@@ -428,6 +428,8 @@ export class Renderer {
     const [vx0, vy0] = cam.toWorld(0, 0),
       [vx1, vy1] = cam.toWorld(cam.w, cam.h);
     const pad = this.px(4);
+    // A label whose thing is off screen would be a number with nothing attached; drop it.
+    if (x < vx0 || x > vx1 || y < vy0 || y > vy1) return false;
     let placed = null;
     for (const [dx, dy] of offsets) {
       let lx = x + dx,

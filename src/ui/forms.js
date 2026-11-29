@@ -95,12 +95,12 @@ export class SettingsForm {
           [t('keys.tools'), '', '', '1–9, C, H'],
           [t('keys.callins'), '', '', 'Q W E R T Y'],
           [t('keys.undo'), '', '', 'Ctrl+Z / Ctrl+Y'],
-          [t('keys.go'), '', '', 'Enter'],
+          [t('keys.go'), '', '', 'Enter ×2'],
           [t('keys.pause'), '', '', 'Space'],
           [t('keys.speed'), '', '', ', .'],
-          [t('keys.restart'), '', '', 'R'],
+          [t('keys.restart'), '', '', 'Shift+R'],
           [t('keys.cancel'), t('keys.mouse.inspect'), '', 'Esc'],
-        ].map(([a, m, tc, k]) => h('tr', null, h('td', null, k), h('td', null, a), h('td', null, [m, tc].filter(Boolean).join(', ')))),
+        ].map(([a, m, tc, k]) => h('tr', null, h('td', null, k), h('td', null, a), h('td', null, m, m && tc ? h('br') : null, tc))),
       ),
     );
     const body = [

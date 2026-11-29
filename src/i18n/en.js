@@ -94,6 +94,8 @@ export default {
   'hud.arriving': '+{n} along {road}',
   'hud.restart': 'Restart',
   'hud.replan': 'Re-plan',
+  'res.heldCallin': 'No post had to hold. The {unit} put down most of them: {n}.',
+  'hud.restartAgain': 'Shift+R again to throw this night away and start over.',
   'hud.siren': 'Sound the siren',
   'hud.undo': 'Undo',
   'hud.redo': 'Redo',

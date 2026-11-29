@@ -139,7 +139,7 @@ export class GameScreen {
     const acts = h(
       'div.acts',
       null,
-      button(t('hud.restart'), () => this.app.restartRun(), { key: 'R', sound: 'page' }),
+      button(t('hud.restart'), () => this.app.restartRun(), { key: '⇧R', sound: 'page' }),
       button(t('hud.replan'), () => this.app.replan(), { key: 'P', sound: 'page' }),
     );
     const speed = h(
@@ -506,7 +506,7 @@ export class GameScreen {
     if (tool && ABILITIES[tool] && s.phase === 'run') {
       const a = tool === 'lowpass' ? s.defaultLineFor(wx, wy) : { x: wx, y: wy };
       if (s.callIn(tool, a.x, a.y, a.x2, a.y2)) {
-        this.tick('callin');
+        if (tool === 'lowpass') this.tick('callin');
         this.setTool(null);
       }
       return;
@@ -539,9 +539,7 @@ export class GameScreen {
     this.pending = null;
     if (!r.ok) return this.denied(r.reason, x, y);
     this.placed(type, r.rec.x, r.rec.y, sx, sy);
-    if (type === 'shelter') this.tick('shelter');
-    if (type === 'wardens') this.tick('wardens');
-    if (type === 'barricade' || type === 'gate') this.tick('block');
+    if (this.ticks) this.checkStep(type, r.rec);
   }
 
   placed(type, x, y, sx, sy) {
@@ -784,12 +782,15 @@ export class GameScreen {
     const s = this.session;
     const wasSpeed = s.speedIndex;
     if (s.phase === 'run') this.setSpeed(0);
-    const close = () => {
+    const resume = () => {
+      if (s.phase === 'run' && wasSpeed) this.setSpeed(wasSpeed);
+    };
+    const close = (andResume = true) => {
       dismiss(this.els.tabDim);
       dismiss(this.els.tab);
       this.els.tab = null;
       this.menuClose = null;
-      if (s.phase === 'run' && wasSpeed) this.setSpeed(wasSpeed);
+      if (andResume) resume();
     };
     const row = (label, key, fn) =>
       h(
@@ -811,7 +812,7 @@ export class GameScreen {
     const items = [row(t('menu.resume'), 'Esc', close)];
     if (s.phase === 'run') {
       items.push(
-        row(t('menu.restart'), 'R', () => {
+        row(t('menu.restart'), '⇧R', () => {
           close();
           this.app.restartRun();
         }),
@@ -831,9 +832,10 @@ export class GameScreen {
         }),
       );
     items.push(
+      // A binder page keeps the night paused until it is closed.
       row(t('menu.settings'), null, () => {
-        close();
-        this.app.openSettings();
+        close(false);
+        this.app.openSettings(resume);
       }),
     );
     items.push(
@@ -886,6 +888,23 @@ export class GameScreen {
       }, 5000);
     }
   }
+  // The first-night steps make spatial promises, so they're checked against the plan, not the unit type.
+  checkStep(type, rec) {
+    const s = this.session;
+    if (type === 'shelter') {
+      const g = s.ghosts;
+      let near = 0;
+      for (let i = 0; i < g.length; i += 2) if (Math.hypot(g[i] - rec.x, g[i + 1] - rec.y) < 70) near++;
+      if (near >= 6) this.tick('shelter');
+    } else if (type === 'wardens') {
+      const shelters = s.placements.filter(p => p.type === 'shelter');
+      const between = s.outbreaks.some(o =>
+        shelters.some(p => distToSeg(rec.x, rec.y, o.x, o.y, p.doorX ?? p.x, p.doorY ?? p.y) < 60),
+      );
+      if (between) this.tick('wardens');
+    } else if (type === 'barricade' || type === 'gate') this.tick('block');
+  }
+
   tick(step) {
     if (!this.ticks || this.ticks.has(step)) return;
     this.ticks.add(step);
@@ -1129,8 +1148,10 @@ export class GameScreen {
     const k = e.key;
     const s = this.session;
     if (k === 'Escape') {
+      if (this.app.overlayOpen) return;
       if (this.els.ctx) return this.closeCtx();
       if (this.menuClose) return this.menuClose();
+      if (this.els.card && !this.tool && !this.selectedId) return this.closeCard();
       if (this.tool || this.selectedId) {
         this.setTool(null);
         this.closeCard();
@@ -1175,7 +1196,14 @@ export class GameScreen {
       }
       if (k === ',' || k === '<') return this.setSpeed(Math.max(1, s.speedIndex - 1));
       if (k === '.' || k === '>') return this.setSpeed(s.speedIndex + 1);
-      if (k === 'r' || k === 'R') return this.app.restartRun();
+      // Restart sits off the call-in row (R is a call-in key) and asks twice once there's night to lose.
+      if ((k === 'r' || k === 'R') && e.shiftKey) {
+        if (s.sim.time < 10 || (this.restartArmed && performance.now() - this.restartArmed < 2000)) return this.app.restartRun();
+        this.restartArmed = performance.now();
+        audio.ui('tick');
+        toast(t('hud.restartAgain'), { ms: 2000 });
+        return;
+      }
       if (k === 'p' || k === 'P') return this.app.replan();
     }
     const cam = this.app.renderer.cam;

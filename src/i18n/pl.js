@@ -89,6 +89,8 @@ export default {
   'hud.arriving': '+{n} wzdłuż {road}',
   'hud.restart': 'Od nowa',
   'hud.replan': 'Zmień plan',
+  'res.heldCallin': 'Żaden posterunek nie musiał się bronić. Najwięcej położył {unit}: {n}.',
+  'hud.restartAgain': 'Shift+R jeszcze raz, by porzucić tę noc i zacząć od nowa.',
   'hud.siren': 'Włącz syrenę',
   'hud.undo': 'Cofnij',
   'hud.redo': 'Ponów',

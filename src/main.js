@@ -419,14 +419,17 @@ class App {
     if (this.overlayOpen) return;
     const form = new Form(this, () => {
       this.overlayOpen = null;
+      delete document.body.dataset.page;
       after?.();
     });
     this.overlayOpen = form;
+    document.body.dataset.page = 'open';
     form.mount();
   }
-  openSettings() {
+  openSettings(after) {
     this.overlay(SettingsForm, () => {
       if (this.screen instanceof CoverScreen) this.reloadScreen();
+      after?.();
     });
   }
   openRecords() {

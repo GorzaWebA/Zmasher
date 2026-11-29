@@ -137,7 +137,9 @@ export class ResultsScreen {
         ? t('res.noBreak')
         : held.kind === 'shelter'
           ? t('res.heldShelter', { name: held.name, n: held.n })
-          : t('res.heldPost', { unit: t('unit.' + held.type), street: held.street || gridRef(held.x, held.y), n: held.n });
+          : held.kind === 'callin'
+            ? t('res.heldCallin', { unit: t('ab.' + held.type), n: held.n })
+            : t('res.heldPost', { unit: t('unit.' + held.type), street: held.street || gridRef(held.x, held.y), n: held.n });
       broke = h('div.broke-at.held', null, h('b', null, t('res.held')), line);
     }
 

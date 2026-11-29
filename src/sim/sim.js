@@ -1652,6 +1652,8 @@ export class Sim {
     if (door) return { kind: 'shelter', name: door.name, street: door.street, x: door.x, y: door.y, n: door.occ };
     const gun = standing.filter(u => u.kills > 0).sort((a, b) => b.kills - a.kills)[0];
     if (gun) return { kind: 'post', type: gun.type, street: gun.street, x: gun.x, y: gun.y, n: gun.kills };
+    const [call, n] = Object.entries(this.stats.killsBy).sort((a, b) => b[1] - a[1])[0] || [];
+    if (call && ABILITIES[call]) return { kind: 'callin', type: call, n };
     return null;
   }
 

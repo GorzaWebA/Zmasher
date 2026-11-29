@@ -89,6 +89,8 @@ export default {
   'hud.arriving': '+{n} über {road}',
   'hud.restart': 'Neu starten',
   'hud.replan': 'Neu planen',
+  'res.heldCallin': 'Kein Posten musste halten. Die meisten erledigte {unit}: {n}.',
+  'hud.restartAgain': 'Noch einmal Shift+R, um diese Nacht zu verwerfen und neu zu beginnen.',
   'hud.siren': 'Sirene auslösen',
   'hud.undo': 'Rückgängig',
   'hud.redo': 'Wiederholen',
