@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { osmToMap } from '../src/map/osm.js';
+import { osmToMap, fetchOSMCity } from '../src/map/osm.js';
 import { buildGrid, T } from '../src/map/grid.js';
 
 // A synthetic Overpass reply: a grid of residential streets, a river and one bridge over it.
@@ -59,6 +59,51 @@ test('Overpass ways become a playable plan with water, a bridge and credit', () 
   assert.ok(grid.blocks.length > 20);
 });
 
-test('too little data is rejected so the caller falls back to the generator', () => {
-  assert.throws(() => osmToMap({ elements: [] }, { lat0: 0, lon0: 0, mLat: 1, mLon: 1, name: 'x' }), /too few/);
+test('too little data is rejected as sparse, so the page can say so', () => {
+  assert.throws(
+    () => osmToMap({ elements: [] }, { lat0: 0, lon0: 0, mLat: 1, mLon: 1, name: 'x' }),
+    e => e.kind === 'sparse',
+  );
+});
+
+// fetchOSMCity against stubbed servers: which failure is reported, and that a busy Overpass falls over to the next.
+async function withFetch(handler, fn) {
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url, opts) => handler(String(url), opts);
+  try {
+    return await fn();
+  } finally {
+    globalThis.fetch = real;
+  }
+}
+const reply = (body, status = 200) => ({ ok: status < 400, status, json: async () => body });
+const place = { lat: '52.0', lon: '21.0', name: 'Testtown', display_name: 'Testtown, Somewhere' };
+
+test('an unknown place is reported as not found', async () => {
+  await withFetch(
+    url => (url.includes('nominatim') ? reply([]) : reply({ elements: [] })),
+    () => assert.rejects(fetchOSMCity('Nowhereville'), e => e.kind === 'notFound'),
+  );
+});
+
+test('a busy Overpass server falls over to the next one', async () => {
+  const asked = [];
+  const map = await withFetch(
+    url => {
+      if (url.includes('nominatim')) return reply([place]);
+      asked.push(url);
+      return asked.length === 1 ? reply({}, 429) : reply(fixture().data);
+    },
+    () => fetchOSMCity('Testtown'),
+  );
+  assert.equal(asked.length, 2);
+  assert.equal(map.name, 'Testtown');
+  assert.ok(map.roads.length >= 20);
+});
+
+test('every Overpass server failing is reported as busy', async () => {
+  await withFetch(
+    url => (url.includes('nominatim') ? reply([place]) : reply({ remark: 'runtime error: timeout', elements: [] })),
+    () => assert.rejects(fetchOSMCity('Testtown'), e => e.kind === 'busy'),
+  );
 });

@@ -67,7 +67,7 @@ Nine things to build, six to call in, two ways to steer the crowd. Every symbol 
 
 **One standard for the county.** Contain a town and it passes. Keep 98 in 100 alive and it's Adequate. Keep 99 in 100 with a third of the town under a roof and the office commends you. The report tells you what was short.
 
-**Any town at all.** Type a name and get a plan drawn from it, the same plan for everyone who types the same name. Streets come from tensor-field streamlines with rivers, bridges, an old town in the bend and a ring road where one would be. There's an optional OpenStreetMap import for real streets; if it doesn't answer, the game draws a town from the name instead.
+**Any town at all.** Type a name and get a plan drawn from it, the same plan for everyone who types the same name. Streets come from tensor-field streamlines with rivers, bridges, an old town in the bend and a ring road where one would be. There's also an OpenStreetMap import for real streets: type a real town and press **Try real streets**. It asks Nominatim where the town is and the public Overpass servers for the streets around its centre, trying a second and third server if the first is busy. If it can't, it says why (no such town, servers busy, too few streets, offline) and leaves you to try again or draw a town from the name.
 
 **A plan editor** for drawing your own streets, rivers and parks, placing outbreak sites, and sharing the result as a link.
 

@@ -413,10 +413,9 @@ export class AnyCityScreen {
         this.size = v;
       },
     );
-    let tmr = 0;
     input.addEventListener('input', () => {
-      clearTimeout(tmr);
-      tmr = setTimeout(() => this.preview(), 350);
+      clearTimeout(this.previewTimer);
+      this.previewTimer = setTimeout(() => this.preview(), 350);
     });
     input.addEventListener('keydown', e => {
       e.stopPropagation();
@@ -441,7 +440,7 @@ export class AnyCityScreen {
         styleTabs,
         h('h3.label', { style: { margin: '0 0 6px' } }, t('files.anySize')),
         sizeTabs,
-        button(t('files.osm'), () => this.app.tryOSM(input.value.trim(), this.style, this.size), { cls: 'ghost' }),
+        (this.osmBtn = button(t('files.osm'), () => this.askOSM(), { cls: 'ghost' })),
         primary,
       ],
     });
@@ -449,7 +448,21 @@ export class AnyCityScreen {
     this.preview();
     if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => input.focus(), 50);
   }
+  // While OpenStreetMap is asked, the button says so and can't be pressed twice.
+  async askOSM() {
+    const b = this.osmBtn;
+    if (b.disabled) return;
+    b.disabled = true;
+    b.textContent = t('files.osmAsking');
+    const ok = await this.app.tryOSM(this.input.value.trim());
+    if (!ok && b.isConnected) {
+      b.disabled = false;
+      b.textContent = t('files.osm');
+    }
+  }
+  // A preview that fires after this page has gone (a game started meanwhile) would redraw someone else's map.
   preview() {
+    if (this.app.screen !== this) return;
     this.app.lastAnyName = this.input.value.trim() || 'Holmwick';
     this.app.previewAny(this.app.lastAnyName, this.style, this.size);
   }
@@ -457,6 +470,7 @@ export class AnyCityScreen {
     this.app.openAny(this.input.value.trim() || 'Holmwick', this.style, this.size);
   }
   unmount() {
+    clearTimeout(this.previewTimer);
     dismiss(this.el);
   }
   key(e) {

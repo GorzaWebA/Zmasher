@@ -277,19 +277,30 @@ class App {
     this.startSession({ map, grid, mission, key: mission.id, cityIndex: -1, anyRecipe: { name, style, size } });
   }
 
-  async tryOSM(name, style, size) {
-    if (!name) return;
-    toast(t('files.osmWorking', { name }), { ms: 12000 });
+  // Real streets for a typed place. On any failure the player stays on the Any city page with a message
+  // that says what went wrong; drawing a made-up town instead is their call, not a silent fallback.
+  async tryOSM(name) {
+    if (!name) {
+      toast(t('files.osmEmpty'), { level: 'bad' });
+      return false;
+    }
+    toast(t('files.osmWorking', { name }), { ms: 30000 });
     try {
       const map = await fetchOSMCity(name);
       clearStrips();
-      toast(t('files.osmOk', { name }), { level: 'good' });
-      const mission = missionForMap(map, { id: 'osm:' + name, seed: name, name: map.name });
+      toast(t('files.osmOk', { name: map.name }), { level: 'good' });
+      const mission = missionForMap(map, { id: 'osm:' + map.name, seed: map.name, name: map.name });
       this.startSession({ map, grid: buildGrid(map), mission, key: mission.id, cityIndex: -1 });
+      return true;
     } catch (e) {
       clearStrips();
-      toast(t('files.osmFailed'), { level: 'bad', sub: String(e.message || e).slice(0, 80) });
-      this.openAny(name, style, size);
+      const kind = e.kind || 'failed';
+      toast(t('files.osm.' + kind, { name }), {
+        level: 'bad',
+        ms: 7000,
+        sub: ['busy', 'search', 'failed'].includes(kind) ? String(e.message || e).slice(0, 80) : undefined,
+      });
+      return false;
     }
   }
 

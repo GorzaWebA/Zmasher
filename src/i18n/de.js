@@ -39,7 +39,8 @@ export default {
   'ex.lost': 'Die Übung ging verloren. Ändere den Plan und versuch es noch einmal, oder geh direkt nach Tarnholm.',
   'ex.won': 'Übung beendet. Tarnholm ist die erste echte Fallakte.',
   'ex.yours': 'So geht die Arbeit. Bis Tagesanbruch muss jeder Fall erledigt sein. Der Rest der Nacht gehört dir.',
-  'ex.drop': 'Der Absprungtrupp geht zu den nächsten Fällen und jagt sie. Schick ihn hinter den Nachzüglern her, wenn die Menge drinnen ist.',
+  'ex.drop':
+    'Der Absprungtrupp geht zu den nächsten Fällen und jagt sie. Schick ihn hinter den Nachzüglern her, wenn die Menge drinnen ist.',
   'ex.speed': 'Damit läuft die Nacht schneller, oder sie hält an, während du nachdenkst.',
   'ex.dragLowPass':
     'Zieh entlang der markierten Straße, wo die Fälle sind. Die Bomben fallen ein paar Sekunden später auf die Linie und töten alle darunter, Menschen auch.',
@@ -109,8 +110,18 @@ export default {
   'files.draw': 'Zeichnen',
   'files.osm': 'Echte Straßen versuchen (OpenStreetMap)',
   'files.osmWorking': 'Frage OpenStreetMap nach {name}...',
-  'files.osmFailed': 'OpenStreetMap hat nicht geantwortet. Stadt aus dem Namen gezeichnet.',
   'files.osmOk': 'Straßen von {name} aus OpenStreetMap.',
+  'files.osm.failed':
+    'Beim Lesen der Straßen von {name} ist etwas schiefgegangen. Versuch es noch einmal oder zeichne eine Stadt aus dem Namen.',
+  'files.osm.offline': 'Du bist offline. Echte Straßen brauchen eine Verbindung; eine aus dem Namen gezeichnete Stadt nicht.',
+  'files.osm.sparse': '{name} hat zu wenige Straßen im Zentrum, um darauf zu planen. Versuch eine größere Stadt.',
+  'files.osm.busy':
+    'Die Straßenserver von OpenStreetMap haben nicht rechtzeitig geantwortet. Sie sind oft ausgelastet; versuch es in einer Minute noch einmal.',
+  'files.osm.search':
+    'Die Ortssuche von OpenStreetMap hat nicht geantwortet. Prüf die Verbindung und versuch es in einer Minute noch einmal.',
+  'files.osm.notFound': "OpenStreetMap kennt keine Stadt namens {name}. Prüf die Schreibweise oder ergänze das Land: 'Danzig, Polen'.",
+  'files.osmEmpty': 'Gib zuerst den Namen einer echten Stadt ein.',
+  'files.osmAsking': 'Frage OpenStreetMap...',
   'files.seal': 'Versiegelt',
 
   'style.river': 'Flussstadt',

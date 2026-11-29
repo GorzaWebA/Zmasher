@@ -407,7 +407,7 @@ function drawLabels(ctx, map) {
   };
   for (const r of map.rivers || []) tryLabel(r.name, r.pts, Math.min(9, r.w * 0.34), rgba(PAL.ink, TINT.half), ' ');
   const order = { arterial: 0, ring: 1, quay: 2, main: 3 };
-  const named = map.roads.filter(r => r.kind in order).sort((a, b) => order[a.kind] - order[b.kind]);
+  const named = map.roads.filter(r => r.kind in order && r.name).sort((a, b) => order[a.kind] - order[b.kind]);
   for (const r of named) tryLabel(r.name, r.pts, r.kind === 'main' ? 4.6 : 5.4, PAL.graphite, '');
 }
 

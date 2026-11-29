@@ -1,8 +1,21 @@
 // Real streets from OpenStreetMap for a typed place name: Nominatim to find it, Overpass for the ways.
-// Anything that fails (offline, rate limited, odd geometry) throws, and the caller falls back to the
-// procedural generator. Data © OpenStreetMap contributors, ODbL; the plan margin carries the credit.
+// Every failure throws an OSMError whose `kind` says what went wrong, so the screen can tell the player
+// something true: offline, no such town, the street servers busy, or too few streets to plan on.
+// Data © OpenStreetMap contributors, ODbL; the plan margin carries the credit.
 const NOMINATIM = 'https://nominatim.openstreetmap.org/search';
-const OVERPASS = 'https://overpass-api.de/api/interpreter';
+// The public Overpass servers are often busy; try each in turn before giving up.
+const OVERPASS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+];
+
+export class OSMError extends Error {
+  constructor(kind, detail = '') {
+    super(detail || kind);
+    this.kind = kind;
+  }
+}
 const W = 1150,
   H = 800;
 
@@ -31,15 +44,45 @@ async function getJSON(url, opts = {}, ms = 15000) {
   }
 }
 
+// Finds the place, preferring towns and cities so 'Poland' or a county doesn't win over a settlement.
+async function findPlace(name) {
+  const ask = extra =>
+    getJSON(`${NOMINATIM}?format=jsonv2&limit=1${extra}&q=${encodeURIComponent(name)}`, { headers: { 'Accept-Language': 'en' } }, 12000);
+  let geo;
+  try {
+    geo = await ask('&featureType=settlement');
+    if (!geo.length) geo = await ask('');
+  } catch (e) {
+    throw new OSMError('search', String(e.message || e));
+  }
+  if (!geo.length) throw new OSMError('notFound');
+  return geo[0];
+}
+
+async function fetchWays(query) {
+  let last = '';
+  for (const url of OVERPASS) {
+    try {
+      const data = await getJSON(
+        url,
+        { method: 'POST', body: 'data=' + encodeURIComponent(query), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } },
+        20000,
+      );
+      // An overloaded server can answer 200 with a 'remark' and no elements; that's a failure too.
+      if (data.remark && !data.elements?.length) throw new Error(data.remark.slice(0, 60));
+      return data;
+    } catch (e) {
+      last = String(e.message || e);
+    }
+  }
+  throw new OSMError('busy', last);
+}
+
 export async function fetchOSMCity(name) {
-  const geo = await getJSON(
-    `${NOMINATIM}?format=json&limit=1&q=${encodeURIComponent(name)}`,
-    { headers: { 'Accept-Language': 'en' } },
-    10000,
-  );
-  if (!geo.length) throw new Error('place not found');
-  const lat0 = parseFloat(geo[0].lat),
-    lon0 = parseFloat(geo[0].lon);
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new OSMError('offline');
+  const geo = await findPlace(name);
+  const lat0 = parseFloat(geo.lat),
+    lon0 = parseFloat(geo.lon);
   const mLat = 110540,
     mLon = 111320 * Math.cos((lat0 * Math.PI) / 180);
   const s = lat0 - H / 2 / mLat,
@@ -48,12 +91,8 @@ export async function fetchOSMCity(name) {
     e = lon0 + W / 2 / mLon;
   const bb = `${s.toFixed(6)},${w.toFixed(6)},${n.toFixed(6)},${e.toFixed(6)}`;
   const q = `[out:json][timeout:20];(way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian|service)$"](${bb});way["waterway"~"^(river|canal)$"](${bb});way["natural"="water"](${bb});way["leisure"~"^(park|garden)$"](${bb});way["railway"="rail"](${bb}););out geom;`;
-  const data = await getJSON(
-    OVERPASS,
-    { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } },
-    25000,
-  );
-  return osmToMap(data, { lat0, lon0, mLat, mLon, name: geo[0].display_name?.split(',')[0] || name });
+  const data = await fetchWays(q);
+  return osmToMap(data, { lat0, lon0, mLat, mLon, name: geo.name || geo.display_name?.split(',')[0] || name });
 }
 
 export function osmToMap(data, { lat0, lon0, mLat, mLon, name }) {
@@ -90,7 +129,8 @@ export function osmToMap(data, { lat0, lon0, mLat, mLon, name }) {
         pts,
         kind: tg.bridge && tg.bridge !== 'no' ? 'bridge' : kind,
         w: width,
-        name: tg.name || tg.ref || (tg.highway === 'service' ? 'Service road' : 'Unnamed street'),
+        // An unnamed way stays unnamed; the radio then names the grid square instead of 'Unnamed street'.
+        name: tg.name || tg.ref || '',
       });
     } else if (tg.waterway)
       map.rivers.push({ pts, w: tg.waterway === 'canal' ? 16 : parseFloat(tg.width) || 30, name: tg.name || 'River' });
@@ -98,6 +138,6 @@ export function osmToMap(data, { lat0, lon0, mLat, mLon, name }) {
     else if (tg.leisure && el.geometry.length > 3) map.parks.push({ pts, name: tg.name || 'Park' });
     else if (tg.railway) map.rails.push({ pts });
   }
-  if (map.roads.length < 20) throw new Error('too few streets');
+  if (map.roads.length < 20) throw new OSMError('sparse', `${map.roads.length} streets`);
   return map;
 }
