@@ -320,7 +320,9 @@ export class Session {
       this.pencil = {
         marks,
         broke: realBreak(sim),
-        fallen: sim.units.filter(u => !u.alive && (u.type === 'shelter' || u.type === 'gate' || u.type === 'barricade')).map(u => [u.x, u.y]),
+        fallen: sim.units
+          .filter(u => !u.alive && (u.type === 'shelter' || u.type === 'gate' || u.type === 'barricade'))
+          .map(u => [u.x, u.y]),
         state: sim.result?.state || 'running',
         time: sim.time,
       };

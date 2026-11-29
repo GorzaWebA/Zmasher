@@ -144,7 +144,7 @@ export function autoCallIns(sim, owner = 0) {
 export { T, CELL };
 
 // Walks the street grid from (x, y) and returns the previous-cell map, so a path to any cell can be read back.
-function streetPaths(grid, x, y) {
+export function streetPaths(grid, x, y) {
   const n = grid.cols * grid.rows,
     prev = new Int32Array(n).fill(-1),
     walk = c => grid.terrain[c] !== T.LAND && grid.terrain[c] !== T.WATER && grid.terrain[c] !== T.RAIL;
@@ -176,7 +176,7 @@ function streetPaths(grid, x, y) {
   }
   return prev;
 }
-function pathTo(grid, prev, x, y) {
+export function pathTo(grid, prev, x, y) {
   let c = Math.floor(y / CELL) * grid.cols + Math.floor(x / CELL);
   if (prev[c] < 0) return null;
   const out = [];

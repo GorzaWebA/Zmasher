@@ -20,6 +20,10 @@
 
 ## How to play
 
+New to it? Open **§0 Exercise** on the contents page. An instructor's slip walks you through Holmby, a small practice town, one step at a time: it marks the spot or the button it means, waits until you've done it, and pauses the night to explain what's happening. Nothing in the exercise counts against your record.
+
+The short version:
+
 1. Open a case file. The red rings are the outbreak; the briefing says what else is coming and when.
 2. Spend the allocation. Shelters go on buildings where people stand. Posts and the Long Watch go on roofs between the cases and the shelters.
 3. Barricades and gates close streets. A charge on a bridge drops it.
@@ -67,7 +71,7 @@ Nine things to build, six to call in, two ways to steer the crowd. Every symbol 
 
 **A plan editor** for drawing your own streets, rivers and parks, placing outbreak sites, and sharing the result as a link.
 
-Also: a first-night checklist on Tarnholm that only ticks what you actually did, seven rule changes (Scattered, Rotten timber, Swarm, Deaf town, Blackout, Sprinters, Rush hour), twelve records to earn, local best scores per town, save codes you can copy to another browser, hot-seat play for two officers on one screen, undo and redo for every placement, a report with a scrubbable timeline of the night, English, Polish and German, a colour-blind palette, reduced motion, interface scale, and synthesised sound with no audio files.
+Also: a guided exercise night with an instructor, a first-night checklist on Tarnholm for anyone who skips it, seven rule changes (Scattered, Rotten timber, Swarm, Deaf town, Blackout, Sprinters, Rush hour), twelve records to earn, local best scores per town, save codes you can copy to another browser, hot-seat play for two officers on one screen, undo and redo for every placement, a report with a scrubbable timeline of the night, English, Polish and German, a colour-blind palette, reduced motion, interface scale, and synthesised sound with no audio files.
 
 How it got here is in the open: three rounds of hostile review in `notes/critique-round-*.md` and `notes/critique-final.md`, the notes that weren't taken in DESIGN.md section 12, and which numbers were measured and which were judged in `notes/tuning.md`. Nobody but the author has played it yet.
 

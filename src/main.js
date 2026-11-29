@@ -9,7 +9,7 @@ import { cityName } from './map/names.js';
 import { Sim } from './sim/sim.js';
 import { pickOutbreaks, spawnCivilians, pickArrivals } from './sim/mission.js';
 import { Session } from './game/session.js';
-import { CITIES, missionFor, missionForMap, makeMission, modsFrom } from './game/campaign.js';
+import { CITIES, EXERCISE, missionFor, missionForMap, makeMission, modsFrom } from './game/campaign.js';
 import { autoPlan, autoCallIns } from './game/autoplan.js';
 import { load } from './game/save.js';
 import { Rng } from './core/rng.js';
@@ -310,7 +310,20 @@ class App {
       cityIndex: index,
       coop,
       mutators: progress?.cleared ? mutators : [],
-      tutorial: index === 0 && !progress?.cleared && !coop,
+      // The checklist is for officers who skipped the exercise.
+      tutorial: index === 0 && !progress?.cleared && !coop && !load().progress[EXERCISE.key]?.cleared,
+    });
+  }
+
+  openExercise() {
+    const { map, grid } = this.city({ ...EXERCISE.map, name: EXERCISE.name });
+    this.startSession({
+      map,
+      grid,
+      mission: makeMission({ ...EXERCISE, seed: EXERCISE.id }),
+      key: EXERCISE.key,
+      cityIndex: -1,
+      exercise: true,
     });
   }
 
@@ -341,6 +354,7 @@ class App {
     plan,
     anyRecipe,
     tutorial = false,
+    exercise = false,
   }) {
     audio.unlock();
     audio.ui('page');
@@ -362,6 +376,7 @@ class App {
     session.planKey = planKey || key;
     session.anyRecipe = anyRecipe;
     session.tutorial = tutorial;
+    session.exercise = exercise;
     this.session = session;
     this.renderer.setMap(map, grid);
     this.setScreen(new GameScreen(this, session));
@@ -408,6 +423,7 @@ class App {
   }
 
   nextCityIndex(session) {
+    if (session.exercise) return 0;
     if (session.cityIndex < 0 || session.cityIndex >= CITIES.length - 1) return null;
     return session.cityIndex + 1;
   }

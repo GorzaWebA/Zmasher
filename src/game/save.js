@@ -82,7 +82,8 @@ export function recordResult(key, result, band, extra = {}) {
   d.counters.runs++;
   save();
   return {
-    pointsGained: Math.max(0, band - before.band),
+    // Only campaign towns pay points (see points()); a typed, drawn or exercise town reports none.
+    pointsGained: key.includes(':') ? 0 : Math.max(0, band - before.band),
     newBest: result.score > before.best && result.state === 'won',
     prevBest: before.best,
   };

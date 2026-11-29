@@ -416,6 +416,7 @@ export class Renderer {
     if (view.aim) this.drawAim(view.aim);
     ctx.restore();
     this.drawUnitSymbols(view);
+    if (view.coach) this.drawCoachMark(view.coach);
     if (view.preview) this.drawPreview(view.preview);
     if (view.replay) this.drawReplay(view.replay);
     if (view.sketch) this.drawSketch(view.sketch);
@@ -680,6 +681,22 @@ export class Renderer {
         ],
       );
     }
+  }
+
+  // The exercise points at a spot on the plan with a highlighter ring, the same marker yellow as a selection.
+  drawCoachMark(m) {
+    const { ctx } = this;
+    const pulse = this.reduced ? 0 : (Math.sin(this.time * 4) + 1) / 2;
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, m.r + pulse * 4, 0, TAU);
+    ctx.fillStyle = rgba(PAL.marker, TINT.light);
+    ctx.fill();
+    ctx.setLineDash([this.px(6), this.px(4)]);
+    ctx.lineDashOffset = -this.time * this.px(12);
+    ctx.strokeStyle = PAL.ink;
+    ctx.lineWidth = this.px(2);
+    ctx.stroke();
+    ctx.setLineDash([]);
   }
 
   rangeRing(x, y, r, minR) {

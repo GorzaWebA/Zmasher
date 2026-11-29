@@ -26,7 +26,10 @@ export class ResultsScreen {
     const rec = s.key
       ? recordResult(s.key, r, band, { mutators: s.mutators, coop: s.coop })
       : { pointsGained: 0, newBest: false, prevBest: 0 };
-    const fresh = evaluate({ result: r, band, mission: s.mission, mutators: s.mutators, coop: s.coop, custom: s.custom, sim });
+    // The exercise counts for nothing, records included.
+    const fresh = s.exercise
+      ? []
+      : evaluate({ result: r, band, mission: s.mission, mutators: s.mutators, coop: s.coop, custom: s.custom, sim });
     const won = r.state === 'won';
     this.bp = realBreak(sim);
     const spent = r.stats.spent.reduce((a, b) => a + b, 0),
@@ -144,7 +147,11 @@ export class ResultsScreen {
 
     const next = this.app.nextCityIndex(s);
     const acts = [];
-    if (won && next != null) acts.push(button(t('res.next'), () => this.app.openCity(next), { cls: 'primary', key: 'N', sound: 'page' }));
+    if (s.exercise) {
+      extras.unshift(h('p.exercise-end', null, t(won ? 'ex.won' : 'ex.lost')));
+      acts.push(button(t('ex.toTarnholm'), () => this.app.openCity(0), { cls: 'primary', key: 'N', sound: 'page' }));
+    } else if (won && next != null)
+      acts.push(button(t('res.next'), () => this.app.openCity(next), { cls: 'primary', key: 'N', sound: 'page' }));
     acts.push(
       button(t('res.again'), () => this.app.restartRun(), { cls: won ? '' : 'primary', key: 'R', sound: 'page' }),
       button(t('res.replan'), () => this.app.replan(), { key: 'P', sound: 'page' }),
@@ -309,7 +316,11 @@ export class ResultsScreen {
     const k = e.key;
     if (k === 'r' || k === 'R') this.app.restartRun();
     else if (k === 'p' || k === 'P') this.app.replan();
-    else if ((k === 'n' || k === 'N') && this.sim.state === 'won' && this.app.nextCityIndex(this.session) != null)
+    else if (
+      (k === 'n' || k === 'N') &&
+      (this.sim.state === 'won' || this.session.exercise) &&
+      this.app.nextCityIndex(this.session) != null
+    )
       this.app.openCity(this.app.nextCityIndex(this.session));
     else if (k === ' ') {
       e.preventDefault();

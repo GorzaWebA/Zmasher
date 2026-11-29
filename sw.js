@@ -1,5 +1,5 @@
 // Cache-first for the app shell so the binder opens offline. Bump VERSION when files change.
-const VERSION = 'zm-6';
+const VERSION = 'zm-7';
 const SHELL = [
   './',
   'index.html',
@@ -56,6 +56,7 @@ const SHELL = [
   'src/sim/placement.js',
   'src/sim/sim.js',
   'src/ui/dom.js',
+  'src/ui/coach.js',
   'src/ui/editor.js',
   'src/ui/forms.js',
   'src/ui/game.js',

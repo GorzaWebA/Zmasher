@@ -110,6 +110,24 @@ export const CITIES = [
   },
 ];
 
+// The exercise: a small practice town for the guided first night. It earns no points and counts for nothing.
+export const EXERCISE = {
+  id: 'exercise',
+  key: 'drill:holmby',
+  name: 'Holmby',
+  map: { seed: 'Holmby', style: 'river', w: 760, h: 540, overrides: { ring: 0, bridges: [2, 2], tributary: 0 } },
+  population: 200,
+  sites: 1,
+  casesPerSite: 3,
+  mix: {},
+  budget: 1400,
+  timeLimit: 420,
+  failBelow: 0.3,
+  arrivals: [],
+  units: ['shelter', 'wardens', 'barricade', 'gate'],
+  abilities: { lowpass: 1, drop: 2 },
+};
+
 export const ALL_UNITS = ['shelter', 'wardens', 'longwatch', 'hotbox', 'mortar', 'barricade', 'gate', 'mines', 'charge'];
 export const OPEN_ABILITIES = { lowpass: 1, drop: 1, blanket: 1, rotor: 1, lance: 1 };
 

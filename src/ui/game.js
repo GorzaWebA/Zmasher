@@ -3,6 +3,7 @@ import { symbolSVG } from '../render/symbols.js';
 import { t, has, fmt, clock, gridRef, getLang } from '../i18n/i18n.js';
 import { UNITS, ABILITIES, STEER, UNIT_ORDER, ABILITY_ORDER, HOT_ZONE } from '../sim/defs.js';
 import { streetNameAt } from '../sim/placement.js';
+import { Coach } from './coach.js';
 import { SPEEDS } from '../game/session.js';
 import { audio } from '../audio/audio.js';
 import { distToSeg } from '../core/geom.js';
@@ -46,6 +47,10 @@ export class GameScreen {
       root.append(this.els.fps);
     }
     if (this.session.tutorial && this.session.phase === 'plan') this.buildChecklist(root);
+    if (this.session.exercise && !this.session.exerciseDone) {
+      this.coach = new Coach(this);
+      this.coach.mount(root);
+    }
     document.body.dataset.phase = this.session.phase;
     const cam = this.app.renderer.cam;
     cam.insets = this.insets();
@@ -88,6 +93,7 @@ export class GameScreen {
 
   unmount() {
     this.boardWatch?.disconnect();
+    this.coach?.unmount();
     delete document.body.dataset.phase;
     for (const k of ['threat', 'alloc', 'tray', 'log', 'card', 'ctx', 'fps', 'paused', 'checklist', 'tab', 'tabDim'])
       if (this.els[k]) dismiss(this.els[k]);
@@ -341,6 +347,7 @@ export class GameScreen {
 
   showSiteCard(o) {
     const s = this.session;
+    this.coach?.event('site');
     const street = streetNameAt(s.map, s.grid, o.x, o.y) || gridRef(o.x, o.y);
     this.card({
       symbol: 'outbreak',
@@ -507,6 +514,7 @@ export class GameScreen {
     if (tool && ABILITIES[tool] && s.phase === 'run') {
       const a = tool === 'lowpass' ? s.defaultLineFor(wx, wy) : { x: wx, y: wy };
       if (s.callIn(tool, a.x, a.y, a.x2, a.y2)) {
+        this.coach?.event('callin:' + tool);
         if (tool === 'lowpass') this.watchLowPass();
         this.setTool(null);
       }
@@ -659,6 +667,7 @@ export class GameScreen {
       const a = this.aim;
       const line = Math.hypot(a.x2 - a.x, a.y2 - a.y) < 12 ? s.defaultLineFor(a.x, a.y) : a;
       if (s.callIn('lowpass', line.x, line.y, line.x2, line.y2)) {
+        this.coach?.event('callin:lowpass');
         this.watchLowPass();
         this.setTool(null);
       }
@@ -1079,6 +1088,7 @@ export class GameScreen {
       }
     }
     const view = s.view({ alpha, preview, aim: this.aim, selectedId: this.selectedId, note: note || hoverName });
+    if (this.coach) view.coach = this.coach.frame();
     if (this.drawPts && this.drawPts.length >= 4) view.corridors = [...view.corridors, { pts: this.drawPts }];
     return view;
   }

@@ -1,6 +1,6 @@
 import { h, sheet, button, dismiss, typeInto, bandMarks, toast, ui } from './dom.js';
 import { t, fmt, clock, words, LANGS, getLang } from '../i18n/i18n.js';
-import { CITIES, missionFor, UPGRADES, UPGRADE_ORDER, STANDARD } from '../game/campaign.js';
+import { CITIES, EXERCISE, missionFor, UPGRADES, UPGRADE_ORDER, STANDARD } from '../game/campaign.js';
 import { MUTATORS, MUTATOR_ORDER, applyMutators } from '../sim/mutators.js';
 import { pickOutbreaks, pickArrivals, bankOf } from '../sim/mission.js';
 import { ACHIEVEMENTS } from '../game/achievements.js';
@@ -26,8 +26,10 @@ export class CoverScreen {
       .reduce((a, k) => a + d.progress[k].plays, 0);
     const lang = LANGS.find(([k]) => k === getLang())?.[1] || 'English';
     const sheetName = d.customMaps?.[0]?.map?.name;
+    const drilled = !!d.progress[EXERCISE.key]?.cleared;
     const rows = [
       ['1', 'cover.campaign', t('cover.campaign.r', { done, total: CITIES.length }), () => this.app.openFiles({ coop: false })],
+      ['0', 'cover.exercise', drilled ? t('cover.exercise.done') : t('cover.exercise.new'), () => this.app.openExercise()],
       [
         '2',
         'cover.anycity',
@@ -68,7 +70,11 @@ export class CoverScreen {
           h('span.n', null, '§1'),
           h('span.t', null, t('cover.campaign')),
           marks,
-          h('span.r', null, nextCity ? t('cover.next', { city: nextCity.name }) : t('cover.allDone')),
+          h(
+            'span.r',
+            null,
+            !nextCity ? t('cover.allDone') : drilled || done ? t('cover.next', { city: nextCity.name }) : t('cover.startHere'),
+          ),
         ),
       ),
       rows

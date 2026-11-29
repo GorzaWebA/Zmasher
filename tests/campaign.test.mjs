@@ -35,3 +35,34 @@ test('a plan that shelters people outscores building nothing on the same night',
   const bare = night('none', v, true);
   assert.ok(planned.score > bare.score, `${planned.score} vs ${bare.score}`);
 });
+
+test('the exercise is won by following the instructor and lost by doing nothing', async () => {
+  const { EXERCISE, makeMission } = await import('../src/game/campaign.js');
+  const ex = generateCity({ ...EXERCISE.map, name: EXERCISE.name });
+  const exGrid = buildGrid(ex);
+  const mission = makeMission({ ...EXERCISE, seed: EXERCISE.id });
+  const sites = pickOutbreaks(ex, exGrid, mission);
+  const idle = new Sim({ map: ex, grid: exGrid, mission, plan: { placements: [] } });
+  while (idle.state === 'running') idle.step();
+  assert.equal(idle.result.state, 'lost');
+  // The instructor's plan: a shelter at the biggest crowd, a post between it and the rings, a closure on the
+  // route, then the rest spent on a second shelter and post; the call-ins as they come up.
+  const closer = autoPlan(ex, exGrid, mission, sites, 'closer', 1).placements;
+  const sensible = autoPlan(ex, exGrid, mission, sites, 'sensible', 1).placements;
+  const first = t => closer.find(p => p.type === t);
+  const plan = {
+    placements: [
+      first('shelter'),
+      first('wardens'),
+      first('gate') || first('barricade'),
+      sensible.filter(p => p.type === 'shelter')[1],
+      sensible.filter(p => p.type === 'wardens')[1],
+    ].filter(Boolean),
+  };
+  const night = new Sim({ map: ex, grid: exGrid, mission, plan });
+  while (night.state === 'running') {
+    night.step();
+    autoCallIns(night);
+  }
+  assert.equal(night.result.state, 'won');
+});

@@ -11,6 +11,10 @@ export default {
   'cover.issued': 'An den diensthabenden Offizier ausgegeben. Bleibt im Amt.',
   'cover.campaign': 'Feldzug',
   'cover.campaign.r': '{done} von {total} eingedämmt',
+  'cover.startHere': 'Neu hier? Fang mit der Übung an, §0.',
+  'cover.exercise.done': 'erledigt; jederzeit wiederholbar',
+  'cover.exercise.new': 'hier anfangen: eine Probenacht mit Ausbilder',
+  'cover.exercise': 'Übung',
   'cover.allDone': 'Alle sechs Städte eingedämmt. Regeländerungen sind offen.',
   'cover.next': 'Nächste Akte: {city}',
   'cover.anycity': 'Stadt nach Namen',
@@ -30,6 +34,46 @@ export default {
   'cover.shared': 'Ein geteilter Plan wurde über einen Link geöffnet.',
   'cover.coop.none': 'noch nicht benutzt',
   'cover.coop.one': 'ein gemeinsamer Lauf',
+
+  'ex.toTarnholm': 'Tarnholm öffnen',
+  'ex.lost': 'Die Übung ging verloren. Ändere den Plan und versuch es noch einmal, oder geh direkt nach Tarnholm.',
+  'ex.won': 'Übung beendet. Tarnholm ist die erste echte Fallakte.',
+  'ex.yours': 'So geht die Arbeit. Bis Tagesanbruch muss jeder Fall erledigt sein. Der Rest der Nacht gehört dir.',
+  'ex.drop': 'Der Absprungtrupp geht zu den nächsten Fällen und jagt sie. Schick ihn hinter den Nachzüglern her, wenn die Menge drinnen ist.',
+  'ex.speed': 'Damit läuft die Nacht schneller, oder sie hält an, während du nachdenkst.',
+  'ex.dragLowPass':
+    'Zieh entlang der markierten Straße, wo die Fälle sind. Die Bomben fallen ein paar Sekunden später auf die Linie und töten alle darunter, Menschen auch.',
+  'ex.pickLowPass': 'Zeit für eine Anforderung. Wähle den Tiefflug in der Leiste. Die Nacht bleibt angehalten, solange du zielst.',
+  'ex.infection':
+    'Ein Fall hat jemanden erreicht, der sich in ein paar Sekunden verwandelt. Die rote Schraffur zeigt die Straßen, auf denen Fälle sind.',
+  'ex.believe':
+    'Die Leute brauchen ein paar Sekunden, um der Sirene zu glauben, dann gehen sie zum nächsten Schutzraum mit Platz, auf dem Weg mit den wenigsten Fällen.',
+  'ex.siren': 'Das ist ein Plan. Löse die Sirene aus.',
+  'ex.alloc':
+    'Alles, was du setzt, geht von den Mitteln ab, oben rechts. Gib den Rest aus: noch ein Schutzraum, wo Menschen stehen, oder noch ein Posten an einer Tür. Rückgängig nimmt das Letzte zurück.',
+  'ex.placeBlock':
+    'Setz sie quer über die markierte Straße, auf den Weg der Fälle zu deinem Schutzraum. Sie hält sie auf, aber nicht für immer.',
+  'ex.pickBlock': 'Straßen lassen sich sperren. Wähle eine Barrikade.',
+  'ex.wrongPost': 'Dieser Posten steht nicht zwischen den Ringen und dem Schutzraum. Mach es rückgängig und versuch die markierte Stelle.',
+  'ex.placePost': 'Setz ihn auf ein Dach zwischen den Ringen und deinem Schutzraum, an der markierten Stelle.',
+  'ex.pickPost': 'Fälle gehen auf Schutzräume los, sobald jemand drin ist, also braucht die Tür eine Wache. Wähle einen Wachposten.',
+  'ex.wrongShelter': 'Bei dem steht niemand. Mach es rückgängig und versuch die markierte Stelle.',
+  'ex.placeShelter':
+    'Setz ihn auf ein Gebäude an der markierten Stelle. Einmal tippen zeigt, wie viele hineinpassen, ein zweites Mal setzt ihn.',
+  'ex.placeShelter.mouse':
+    'Setz ihn auf ein Gebäude an der markierten Stelle. Die Vorschau zeigt, wie viele hineinpassen; klicke, um ihn zu setzen.',
+  'ex.pickShelter': 'Wähle den Schutzraum in der Leiste.',
+  'ex.crowd':
+    'Die Punkte sind Menschen. Vor der Sirene ahnt niemand etwas, also bleiben sie, wo sie sind. Die markierte Stelle ist die größte Menge.',
+  'ex.rings': 'Die roten Ringe zeigen, wo es anfängt: {n} Fälle, {street}. Tippe auf die Ringe, um mehr zu lesen.',
+  'ex.rings.mouse': 'Die roten Ringe zeigen, wo es anfängt: {n} Fälle, {street}. Klicke auf die Ringe, um mehr zu lesen.',
+  'ex.hello': 'Heute Nacht ist eine Übung. Holmby ist eine kleine Stadt mit drei Fällen, und nichts hier landet in deiner Akte.',
+  'ex.skip': 'Übung verlassen',
+  'ex.ok': 'Verstanden',
+  'ex.carry': 'Weiter so',
+  'ex.next': 'Weiter',
+  'ex.step': '{n} von {total}',
+  'ex.title': 'Übung',
 
   'files.title': 'Fallakten',
   'files.coopTitle': 'Geteilter Schreibtisch: Fallakten',
