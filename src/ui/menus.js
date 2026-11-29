@@ -285,7 +285,7 @@ export class FilesScreen {
     const el = sheet({
       cls: 'brief',
       sec: `${this.coop ? '§3' : '§1'}.${this.index + 1}`,
-      title: `${t('files.brief')} · ${city.name}`,
+      title: `${t('files.brief')}: ${city.name}`,
       body: [primary, typed, facts, ...rules],
     });
     if (this.brief) this.brief.replaceWith(el);

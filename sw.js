@@ -1,5 +1,5 @@
 // Cache-first for the app shell so the binder opens offline. Bump VERSION when files change.
-const VERSION = 'zm-2';
+const VERSION = 'zm-3';
 const SHELL = [
   './',
   'index.html',

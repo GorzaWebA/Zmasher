@@ -799,7 +799,7 @@ export class GameScreen {
     this.els.tab = h(
       'aside.tabpanel',
       { role: 'dialog', 'aria-label': t('hud.menu') },
-      h('h3', null, `${t('hud.menu')} · ${s.map.name}`),
+      h('h3', null, `${t('hud.menu')}: ${s.map.name}`),
       h('ol.toc', null, items),
     );
     ui().append(this.els.tabDim, this.els.tab);
@@ -813,7 +813,7 @@ export class GameScreen {
     const el = h(
       'aside.checklist',
       { role: 'complementary', 'aria-label': t('tut.title') },
-      h('h3', null, t('tut.title')),
+      h('h3', null, t('tut.title'), h('span.count')),
       h('p', null, t('tut.lead')),
       list,
     );
@@ -826,6 +826,7 @@ export class GameScreen {
   renderChecklist() {
     if (!this.els.checkList) return;
     const next = TUTORIAL.find(k => !this.ticks.has(k));
+    this.els.checklist.querySelector('.count').textContent = `${this.ticks.size}/${TUTORIAL.length}`;
     this.els.checkList.replaceChildren(
       ...TUTORIAL.map(k => h(`li${this.ticks.has(k) ? '.done' : ''}${k === next ? '.next' : ''}`, null, h('i'), t('tut.' + k))),
     );

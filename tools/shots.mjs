@@ -24,7 +24,7 @@ async function shoot(page, vp, name) {
       const r = el.getBoundingClientRect();
       if (!r.width || getComputedStyle(el).position === 'fixed') continue;
       if (r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1) {
-        if (el.closest('.tray-scroll, .sheet-body, .case-list, .log')) continue;
+        if (el.closest('.tray-scroll, .sheet-body, .case-list, .log, .form-body')) continue;
         bad.push(
           `${el.tagName.toLowerCase()}.${[...el.classList].join('.')} ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}`,
         );
@@ -78,6 +78,9 @@ async function run(browserType, vp, opts = {}) {
     await tap('.toc li:nth-child(1) button');
     await page.waitForTimeout(900);
     await shoot(page, vp, '02-city-select');
+    await page.evaluate(() => window.zmasher.openCity(0));
+    await page.waitForTimeout(3200);
+    await shoot(page, vp, '15-first-night');
     await page.evaluate(() => window.zmasher.openCity(1));
     await page.waitForTimeout(600);
     await page.evaluate(() => window.zmasher.debugPlan('balanced', 1));

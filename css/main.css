@@ -169,7 +169,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .alloc .acts { display: flex; gap: var(--s1); justify-content: flex-end; margin-top: var(--s2); }
 .alloc .acts .btn { min-height: 40px; padding: 0 var(--s3); font-size: var(--t12); }
 .alloc.run .num { font-size: var(--t16); color: var(--graphite); }
-.binder-tab { display: inline-flex; align-items: center; gap: var(--s1); min-height: 32px; padding: 0 var(--s2); border: 1.5px solid var(--ink); background: var(--paper); font: 700 var(--t12) var(--f-ui); cursor: pointer; }
+.binder-tab { display: inline-flex; align-items: center; gap: var(--s1); min-height: 44px; min-width: 44px; padding: 0 var(--s2); border: 1.5px solid var(--ink); background: var(--paper); font: 700 var(--t12) var(--f-ui); cursor: pointer; }
 .binder-tab:hover { background: var(--marker); }
 .binder-tab .sym { width: 16px; height: 16px; }
 .officers { display: flex; margin-top: var(--s2); }
@@ -331,7 +331,8 @@ textarea { padding: var(--s2) var(--s3); min-height: 70px; resize: vertical; fon
 
 /* First-night checklist: an index card pinned beside the plan. */
 .checklist { position: absolute; right: calc(var(--s3) + var(--safe-r)); top: calc(130px + var(--safe-t)); width: 290px; background: var(--paper); border: 1.5px solid var(--ink); border-top: 3px solid var(--ink); padding: var(--s3); transform: rotate(.6deg); animation: tipIn var(--t-panel) var(--in) both; }
-.checklist h3 { margin: 0 0 var(--s1); font: 700 var(--t16) var(--f-ui); }
+.checklist h3 { margin: 0 0 var(--s1); font: 700 var(--t16) var(--f-ui); display: flex; justify-content: space-between; }
+.checklist h3 .count { font: 400 var(--t14) var(--f-mono); color: var(--graphite); }
 .checklist p { margin: 0 0 var(--s2); font-size: var(--t14); color: var(--graphite); }
 .checklist ol { list-style: none; margin: 0; padding: 0; }
 .checklist li { display: grid; grid-template-columns: 20px 1fr; gap: var(--s2); padding: 3px 0; font-size: var(--t14); }
@@ -377,7 +378,8 @@ textarea { padding: var(--s2) var(--s3); min-height: 70px; resize: vertical; fon
   .log { left: calc(var(--s2) + var(--safe-l)); right: calc(var(--s2) + var(--safe-r)); width: auto; max-height: 58px; }
   .card { left: calc(var(--s2) + var(--safe-l)); right: calc(var(--s2) + var(--safe-r)); width: auto; }
   #toasts { top: calc(132px + var(--safe-t)); width: calc(100vw - 20px); }
-  .checklist { top: auto; bottom: calc(var(--tray-h) + var(--tray-x) + var(--s3) + var(--safe-b)); right: var(--s2); width: calc(100vw - 16px); transform: none; }
+  .checklist { top: auto; bottom: calc(var(--tray-h) + var(--tray-x) + var(--s3) + var(--safe-b)); right: var(--s2); width: calc(100vw - 16px); transform: none; padding: var(--s2) var(--s3); }
+  .checklist p, .checklist li:not(.next) { display: none; }
   .cover { width: auto; right: calc(var(--s3) + var(--safe-r)); left: calc(var(--s3) + var(--safe-l)); top: auto; bottom: calc(var(--s3) + var(--safe-b)); max-height: 70%; }
   .cover h1 { font-size: var(--t56); }
   .cover .issued { margin-bottom: var(--s3); }
@@ -422,7 +424,8 @@ textarea { padding: var(--s2) var(--s3); min-height: 70px; resize: vertical; fon
   .log { right: calc(var(--s2) + var(--safe-r)); bottom: calc(var(--s2) + var(--safe-b)); width: 280px; max-height: 44px; }
   .card { bottom: calc(var(--s2) + var(--safe-b)); width: 300px; max-height: calc(100% - 140px); overflow: auto; }
   #toasts { top: auto; bottom: calc(52px + var(--safe-b)); }
-  .checklist { top: auto; bottom: calc(var(--s2) + var(--safe-b)); right: calc(var(--s2) + var(--safe-r)); width: 270px; transform: none; }
+  .checklist { top: auto; bottom: calc(var(--s2) + var(--safe-b)); right: calc(var(--s2) + var(--safe-r)); width: 270px; transform: none; padding: var(--s2) var(--s3); }
+  .checklist p, .checklist li:not(.next) { display: none; }
   .cover { top: calc(var(--s2) + var(--safe-t)); bottom: calc(var(--s2) + var(--safe-b)); left: calc(var(--s2) + var(--safe-l)); width: min(380px, 46vw); }
   .cover h1 { font-size: var(--t56); }
   .cover .issued { display: none; }

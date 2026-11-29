@@ -76,7 +76,7 @@ export class ResultsScreen {
           null,
           h('b', null, t('res.noted')),
           fresh.map(id =>
-            h('p', null, h('b', { style: { display: 'inline', color: 'var(--ink)' } }, t('ach.' + id)), ' · ', t('achd.' + id)),
+            h('p', null, h('b', { style: { display: 'inline', color: 'var(--ink)' } }, t('ach.' + id)), ': ', t('achd.' + id)),
           ),
         ),
       );
@@ -136,7 +136,7 @@ export class ResultsScreen {
     const el = h(
       'section.report.enter',
       { role: 'region', 'aria-label': t('res.title') },
-      h('header.form-head', null, h('span', null, 'ZM-83/R'), h('b', null, `${t('res.title')} · ${s.map.name}`)),
+      h('header.form-head', null, h('span', null, 'ZM-83/R'), h('b', null, `${t('res.title')}: ${s.map.name}`)),
       h(
         'div.form-body',
         null,
