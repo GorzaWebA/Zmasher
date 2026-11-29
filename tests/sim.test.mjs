@@ -146,7 +146,7 @@ test('mutators change the mission and rules', () => {
   assert.ok(a.rules.zHp < 0.5);
   assert.equal(a.mission.population, Math.round(base.population * 1.6));
   assert.ok(a.rules.deaf && a.rules.crowd);
-  assert.ok(a.scoreMul > 1.5);
+  assert.equal(a.scoreMul, Math.round(1.05 * 1.35 * 1.05 * 100) / 100);
   const { map, grid } = smallCity();
   const s0 = new Sim({ map, grid, mission: base });
   const s1 = new Sim({ map, grid, mission: base, mutators: ['swarm'] });

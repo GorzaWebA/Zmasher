@@ -30,7 +30,9 @@ export function autoPlan(map, grid, mission, outbreaks, strategy = 'sensible', s
     }
     return got;
   };
-  const record = () => ({ placements: placements.map(p => ({ type: p.type, x: p.tapX, y: p.tapY })) });
+  const record = () => ({
+    placements: placements.map(p => (p.type === 'corridor' ? { type: 'corridor', pts: p.pts } : { type: p.type, x: p.tapX, y: p.tapY })),
+  });
 
   if (strategy === 'none') return record();
   if (strategy === 'random') {
@@ -50,7 +52,7 @@ export function autoPlan(map, grid, mission, outbreaks, strategy = 'sensible', s
   const farFromOutbreak = (x, y, d) => outbreaks.every(o => Math.hypot(o.x - x, o.y - y) > d);
 
   // Shelter space for a share of the population, counted in real places since buildings differ.
-  const share = strategy === 'turtle' ? 0.7 : strategy === 'balanced' ? 0.85 : 0.48;
+  const share = strategy === 'turtle' ? 0.7 : strategy === 'balanced' ? 0.85 : strategy === 'closer' ? 0.6 : 0.48;
   const spend = mission.budget * budgetMul * (strategy === 'balanced' ? 0.5 : 0.42);
   let places = 0,
     spent = 0;
@@ -74,6 +76,15 @@ export function autoPlan(map, grid, mission, outbreaks, strategy = 'sensible', s
     while (budget > UNITS.wardens.cost) {
       const p = rng.pick(placements.filter(q => q.type === 'shelter'));
       if (!p || !ring('wardens', p.x, p.y, rng.range(40, 90), 1)) break;
+    }
+    return record();
+  }
+
+  if (strategy === 'closer') {
+    closeStreets({ map, grid, outbreaks, placements, tryAt, allowed, budget: () => budget, civ });
+    while (budget > UNITS.wardens.cost) {
+      const o = rng.pick(outbreaks);
+      if (!ring('wardens', o.x, o.y, rng.range(70, 130), 1)) break;
     }
     return record();
   }
@@ -130,3 +141,82 @@ export function autoCallIns(sim, owner = 0) {
 }
 
 export { T, CELL };
+
+// Walks the street grid from (x, y) and returns the previous-cell map, so a path to any cell can be read back.
+function streetPaths(grid, x, y) {
+  const n = grid.cols * grid.rows,
+    prev = new Int32Array(n).fill(-1),
+    walk = c => grid.terrain[c] !== T.LAND && grid.terrain[c] !== T.WATER && grid.terrain[c] !== T.RAIL;
+  const start = Math.floor(y / CELL) * grid.cols + Math.floor(x / CELL);
+  const queue = new Int32Array(n);
+  let head = 0,
+    tail = 0;
+  queue[tail++] = start;
+  prev[start] = start;
+  while (head < tail) {
+    const c = queue[head++],
+      cx = c % grid.cols;
+    for (const d of [1, -1, grid.cols, -grid.cols]) {
+      const nc = c + d;
+      if (nc < 0 || nc >= n || prev[nc] >= 0 || (d === 1 && cx === grid.cols - 1) || (d === -1 && cx === 0) || !walk(nc)) continue;
+      prev[nc] = c;
+      queue[tail++] = nc;
+    }
+  }
+  return prev;
+}
+function pathTo(grid, prev, x, y) {
+  let c = Math.floor(y / CELL) * grid.cols + Math.floor(x / CELL);
+  if (prev[c] < 0) return null;
+  const out = [];
+  while (prev[c] !== c) {
+    out.push(((c % grid.cols) + 0.5) * CELL, (Math.floor(c / grid.cols) + 0.5) * CELL);
+    c = prev[c];
+  }
+  return out.reverse();
+}
+
+// The street-closing plan: for each outbreak, the shortest street route to each shelter gets a gate (or a
+// barricade) partway along it and a mine strip close to the site; the biggest crowd gets a corridor to its
+// nearest shelter. This is the only planner that uses closures, so balance runs measure them too.
+function closeStreets({ map, grid, outbreaks, placements, tryAt, allowed, budget, civ }) {
+  const shelters = placements.filter(p => p.type === 'shelter');
+  for (const o of outbreaks) {
+    const prev = streetPaths(grid, o.x, o.y);
+    for (const s of shelters) {
+      const path = pathTo(grid, prev, s.doorX ?? s.x, s.doorY ?? s.y);
+      if (!path || path.length < 40) continue;
+      const pts = path.length / 2;
+      const type = allowed.includes('gate') && budget() > UNITS.gate.cost + 400 ? 'gate' : 'barricade';
+      for (let f = 0.45; f <= 0.75; f += 0.05) {
+        const i = Math.floor(pts * f) * 2;
+        if (tryAt(type, path[i], path[i + 1])) break;
+      }
+      if (allowed.includes('mines') && budget() > UNITS.mines.cost + 400) {
+        for (let f = 0.25; f <= 0.4; f += 0.05) {
+          const i = Math.floor(pts * f) * 2;
+          if (tryAt('mines', path[i], path[i + 1])) break;
+        }
+      }
+    }
+  }
+  if (!shelters.length || !civ.length) return;
+  const G = 60,
+    gc = Math.ceil(map.w / G),
+    dens = new Map();
+  for (const [x, y] of civ) {
+    const k = Math.floor(y / G) * gc + Math.floor(x / G);
+    dens.set(k, (dens.get(k) || 0) + 1);
+  }
+  const [top] = [...dens].sort((a, b) => b[1] - a[1]);
+  const cx = ((top[0] % gc) + 0.5) * G,
+    cy = (Math.floor(top[0] / gc) + 0.5) * G;
+  const near = shelters.reduce((a, s) => (Math.hypot(s.x - cx, s.y - cy) < Math.hypot(a.x - cx, a.y - cy) ? s : a));
+  const route = pathTo(grid, streetPaths(grid, cx, cy), near.doorX ?? near.x, near.doorY ?? near.y);
+  if (route && route.length >= 8) {
+    const pts = [];
+    for (let i = 0; i < route.length; i += 16) pts.push(route[i], route[i + 1]);
+    pts.push(route[route.length - 2], route[route.length - 1]);
+    placements.push({ type: 'corridor', pts });
+  }
+}

@@ -140,13 +140,12 @@ One naming language for the county: English and Norse place-name roots, English 
 - Phones on their side: the tray runs down the left edge with names, the HUD keeps its tally, speed sits in the allocation board.
 - Minimum touch target 44 by 44px. No hover-only information: every card opens on tap or long press.
 
-## 12. Review notes we didn't take
+## 12. Review notes we didn't take, and what hasn't been done
 
-Every critique round goes into `notes/`. Most notes were acted on; these weren't, and this is why.
+Every critique round is in `notes/`. Most notes were acted on. Some weren't:
 
-- **Hold-to-sound siren.** Enter now arms the siren and a second Enter sounds it, because Enter is easy to hit by accident. A click or tap on the button is already a deliberate act, and hiding the most important button behind a timer would make the first night worse.
-- **Order the campaign by measured difficulty.** The order follows the county and adds one idea per town: a river, a meander, a railway, docks, a hill, then all of it. Scripted win rates measure the scripts. Lisby-on-Wend is hard for them because its meander rewards gates, which the planners barely use.
-- **Fewer sections on the title.** All six stay: each is a thing people come back for. The fix was hierarchy, not removal.
-- **Round numbers, if playtests produced them.** Prices stay in fives because the price list is in fives, and allocations are sums of prices. Each number's reason is in `notes/tuning.md`; none of them pretend to be tuned to the unit.
-- **Drop languages nobody can check.** Polish and German stay, written to the same rules as the English. The screenshot pass includes German, the longest of the three, so overflow shows up.
+- **Hold-to-sound siren.** Enter arms the siren and a second Enter sounds it, because Enter is easy to hit by accident. A click on the button is already deliberate.
+- **Fewer sections on the title.** Each of the six is something people come back for; the contents page got a hierarchy instead.
+- **Ship English only.** Polish and German stay, under their own number rules (section 8), and the screenshot pass covers both.
 
+And some of the review was right in a way this project can't answer yet: nobody but the author has played it. Every difficulty claim rests on scripted planners (`notes/tuning.md` says which numbers were measured and which were judged). The campaign order follows the county's geography, not measured difficulty, and the bots say Lisby-on-Wend is about as hard as Greater Wendmouth. The first thing to do with a real player is watch them try Tarnholm and Lisby and move numbers from what they do.

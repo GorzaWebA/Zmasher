@@ -1,8 +1,9 @@
-// Rule changes for replaying a city you have already contained. Multipliers reflect how much each one
-// cut the scripted planners' win rate in balance runs, so the harder rules pay more.
+// Rule changes for replaying a city you have already contained. Each score multiplier is copied from
+// notes/rules.txt (`npm run balance -- rules`): twice the survival the rule cost the scripted planners,
+// with a floor of x1.05 for the rules that didn't cost them anything.
 export const MUTATORS = {
   scattered: {
-    scoreMul: 1.12,
+    scoreMul: 1.05,
     mission: m => {
       m.scatter = 3;
     },
@@ -11,13 +12,13 @@ export const MUTATORS = {
     },
   },
   rotten: {
-    scoreMul: 1.35,
+    scoreMul: 1.05,
     rules: r => {
       r.rotten = true;
     },
   },
   swarm: {
-    scoreMul: 1.24,
+    scoreMul: 1.05,
     mission: m => {
       m.outbreakMul = (m.outbreakMul || 1) * 4;
     },
@@ -26,13 +27,13 @@ export const MUTATORS = {
     },
   },
   deaf: {
-    scoreMul: 1.18,
+    scoreMul: 1.05,
     rules: r => {
       r.deaf = true;
     },
   },
   blackout: {
-    scoreMul: 1.27,
+    scoreMul: 1.15,
     rules: r => {
       r.rangeMul *= 0.72;
       r.spotMul *= 0.6;
@@ -40,14 +41,14 @@ export const MUTATORS = {
     },
   },
   sprinters: {
-    scoreMul: 1.41,
+    scoreMul: 1.4,
     rules: r => {
       r.zSpeed *= 1.38;
       r.zHp *= 0.7;
     },
   },
   rushhour: {
-    scoreMul: 1.09,
+    scoreMul: 1.35,
     mission: m => {
       m.population = Math.round(m.population * 1.6);
     },

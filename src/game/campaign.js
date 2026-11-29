@@ -17,11 +17,11 @@ export const CITIES = [
     casesPerSite: 12,
     mix: {},
     budget: 1945,
-    timeLimit: 300,
+    timeLimit: 360,
     failBelow: 0.42,
     arrivals: [{ t: 95, count: 7 }],
     units: ['shelter', 'wardens', 'longwatch', 'barricade', 'gate'],
-    abilities: { lowpass: 1, drop: 2 },
+    abilities: { lowpass: 1, drop: 1 },
     abilityReady: { drop: 80 },
   },
   {
@@ -164,12 +164,13 @@ export function bandFor(result) {
   return result.rate >= STANDARD.adequate ? 2 : 1;
 }
 
-// Upgrade sizes were picked so each one changes a balance run by a few points, not a landslide.
+// Upgrade sizes are a judgment, not a measurement: each is meant to be worth about one extra unit, in round
+// steps of ten per cent. The balance tool hasn't run them; notes/tuning.md says so too.
 export const UPGRADES = {
   allocation: {
     cost: 2,
     mods: m => {
-      m.budgetMul = (m.budgetMul || 1) * 1.09;
+      m.budgetMul = (m.budgetMul || 1) * 1.1;
     },
   },
   drills: {
@@ -181,20 +182,20 @@ export const UPGRADES = {
   optics: {
     cost: 1,
     mods: m => {
-      (m.rangeMul ||= {}).longwatch = 1.18;
+      (m.rangeMul ||= {}).longwatch = 1.2;
     },
   },
   doors: {
     cost: 2,
     mods: m => {
-      m.shelterCap = 1.21;
+      m.shelterCap = 1.2;
       (m.hpMul ||= {}).shelter = 1.3;
     },
   },
   cooling: {
     cost: 1,
     mods: m => {
-      m.coolMul = 1.35;
+      m.coolMul = 1.3;
     },
   },
   spotters: {

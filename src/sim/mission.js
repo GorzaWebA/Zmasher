@@ -34,6 +34,15 @@ export function pickOutbreaks(map, grid, mission) {
     if (sites.some(s => Math.hypot(s.x - x, s.y - y) < minGap)) continue;
     sites.push({ x, y, count: perSite });
   }
+  // Outbreaks aren't shared out evenly: the first site found is the big one, later ones smaller.
+  const total = perSite * sites.length,
+    share = [1.5, 1, 0.7, 0.55].slice(0, sites.length),
+    sum = share.reduce((a, b) => a + b, 0);
+  let left = total;
+  sites.forEach((s, k) => {
+    s.count = k === sites.length - 1 ? left : Math.max(3, Math.round((total * share[k]) / sum));
+    left -= s.count;
+  });
   for (const s of sites) s.street = streetNameAt(map, grid, s.x, s.y);
   return scatterSites(map, grid, mission, sites);
 }
@@ -79,7 +88,12 @@ export function spawnCivilians(map, grid, count, rng, outbreaks) {
     const x = ((c % grid.cols) + 0.5) * CELL,
       y = (Math.floor(c / grid.cols) + 0.5) * CELL;
     const d = Math.hypot(x - core.x, y - core.y) / R;
-    let w = 0.35 + 1.6 * Math.exp(-d * d * 5);
+    // Thin in the suburbs, thick in the centre, and gathered round the market, the station and the churches.
+    let w = 0.25 + 1.6 * Math.exp(-d * d * 5);
+    for (const lm of map.landmarks || []) {
+      const g = Math.hypot(lm.x - x, lm.y - y);
+      if (g < 90) w += 1.2 * Math.exp(-(g * g) / 900);
+    }
     if (t === T.PLAZA) w *= 2.2;
     if (t === T.PARK) w *= 0.5;
     for (const o of outbreaks) if (Math.hypot(o.x - x, o.y - y) < 40) w *= 0.2;
