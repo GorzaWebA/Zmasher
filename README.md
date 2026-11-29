@@ -94,10 +94,14 @@ Add `?debug` to the URL for the console hooks the screenshot and balance scripts
 
 ## Put it on GitHub Pages
 
+The repository root is the site: `index.html`, the service worker and `.nojekyll` sit at the top and every path is relative, so Pages can serve the branch as it is, with no build step.
+
 1. Push the repository to GitHub.
-2. In **Settings > Pages**, set **Source** to **GitHub Actions**.
-3. Push to `main`. `.github/workflows/pages.yml` runs the tests, copies only what the site needs into `_site`, and deploys it.
-4. The game is then at `https://<user>.github.io/<repo>/`. All paths are relative, so it works from that subfolder, and the service worker caches it for offline play.
+2. In **Settings > Pages**, under **Build and deployment**, set **Source** to **Deploy from a branch**.
+3. Pick the branch to publish (`main`, or any working branch) and the **/ (root)** folder, then **Save**.
+4. After a minute or two the game is at `https://<user>.github.io/<repo>/`. Every push to that branch republishes it. The service worker serves its cached copy first, so when you change the game, bump `VERSION` in `sw.js`; returning players then get the update and a note to reload.
+
+Don't pick the `/docs` folder: that holds the README's pictures, not the game. `.github/workflows/test.yml` runs the tests on every push and pull request; it doesn't deploy anything.
 
 ## Share a town
 
