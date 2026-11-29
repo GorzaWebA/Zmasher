@@ -6,6 +6,9 @@
   "type": "module",
   "scripts": {
     "start": "node tools/serve.mjs 8123",
+    "clip": "node tools/clip.mjs",
+    "strip": "node tools/strip.mjs",
+    "ship": "node tools/ship-check.mjs",
     "test": "node --test tests/*.test.mjs && node tools/lint-design.mjs",
     "balance": "node tools/balance.mjs",
     "shots": "node tools/shots.mjs",

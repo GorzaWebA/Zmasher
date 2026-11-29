@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 
 const round = process.argv[2] || '3';
 const root = new URL('../', import.meta.url).pathname;
-const dir = `${root}notes/shots/round-${round}/`;
+const dir = `${root}notes/shots/${round === 'final' ? 'final' : 'round-' + round}/`;
 const src = f => `data:image/jpeg;base64,${readFileSync(dir + f).toString('base64')}`;
 
 const STRIPS = [

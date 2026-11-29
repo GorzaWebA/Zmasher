@@ -5,7 +5,7 @@ import { mkdirSync, renameSync, readdirSync } from 'node:fs';
 
 const round = process.argv[2] || '1';
 const base = process.argv[3] || 'http://localhost:8123/Zmasher/?debug';
-const out = new URL(`../notes/shots/round-${round}/`, import.meta.url).pathname;
+const out = new URL(`../notes/shots/${round === 'final' ? 'final' : 'round-' + round}/`, import.meta.url).pathname;
 mkdirSync(out, { recursive: true });
 
 const VIEWPORTS = [
