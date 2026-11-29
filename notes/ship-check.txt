@@ -1,7 +1,7 @@
-Zmasher ship check, 2026-11-29T02:24
+Zmasher ship check, 2026-11-29T11:19
 
 shell: 60 entries, nothing missing, nothing stale
 offline from /Zmasher/: boots, city opens
 offline console errors: none
-desktop 1440x900, Greater Wendmouth at 1x: 1437 moving people and cases, 59.8 fps average, 95th percentile frame 16.8 ms
-phone 390x844 at 2x density, 4x CPU throttle, Greater Wendmouth at 1x: 1436 moving people and cases, 23.9 fps average, 95th percentile frame 83.4 ms
+desktop 1440x900, Greater Wendmouth at 1x: 1436 moving people and cases, 60.0 fps average, 95th percentile frame 16.8 ms
+phone 390x844 at 2x density, 4x CPU throttle, Greater Wendmouth at 1x: 1436 moving people and cases, 17.9 fps average, 95th percentile frame 116.7 ms
