@@ -8,6 +8,7 @@ const BASE = {
   marker: '#EDBE3A',
   infection: '#AD2B1A',
   safe: '#1F4C97',
+  desk: '#2A2724',
 };
 
 // The only static opacities allowed (DESIGN.md section 2). Fades animate between them and zero.

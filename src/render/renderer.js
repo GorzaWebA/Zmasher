@@ -139,7 +139,7 @@ export class Renderer {
     const tw = ctx.measureText(map.name.toUpperCase()).width;
     ctx.font = `400 6.5px ${FONTS.ui}`;
     ctx.fillStyle = PAL.graphite;
-    ctx.fillText(`SURVEY PLAN · SHEET ${(hash(map.seed) % 89) + 11} · CIVIL DEFENCE OVERPRINT · ZM-83`, tw + 10, -M + 20.5);
+    ctx.fillText(`SURVEY PLAN, SHEET ${(hash(map.seed) % 89) + 11}. CIVIL DEFENCE OVERPRINT ZM-83`, tw + 10, -M + 20.5);
     // Scale bar, 100 plan units = 100 m.
     const sx = W - 130,
       sy = H + M - 18;
@@ -228,7 +228,7 @@ export class Renderer {
     }
     const ctx = c.getContext('2d');
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#2a2724';
+    ctx.fillStyle = PAL.desk;
     ctx.fillRect(0, 0, pw, ph);
     ctx.setTransform(scale, 0, 0, scale, -x0 * scale, -y0 * scale);
     this.drawSheet(ctx);
@@ -319,7 +319,7 @@ export class Renderer {
     if (now < this.hitStopUntil) return;
     const { ctx, cam, dpr } = this;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#2a2724';
+    ctx.fillStyle = PAL.desk;
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     if (!this.map) return;
     const z = cam.zoom;
@@ -338,7 +338,7 @@ export class Renderer {
       ctx.fillRect(0, 0, this.map.w, this.map.h);
     }
     if (sim && this.heatAny) {
-      ctx.globalAlpha = 0.9;
+      ctx.globalAlpha = TINT.strong;
       ctx.drawImage(this.hatchLayer, 0, 0, this.map.w, this.map.h);
       ctx.globalAlpha = 1;
     }
@@ -394,7 +394,7 @@ export class Renderer {
       ctx.arc(o.x, o.y, 3.6, 0, TAU);
       ctx.fillStyle = PAL.infection;
       ctx.fill();
-      this.label(`${o.count} · ${t('hud.cases')}`, o.x, o.y - HOT_ZONE - this.px(8), PAL.infection, 12, 'mono', 'center', true);
+      this.label(t('map.cases', { n: o.count }), o.x, o.y - HOT_ZONE - this.px(8), PAL.infection, 12, 'mono', 'center', true);
       ctx.restore();
     }
   }
@@ -869,7 +869,7 @@ export class Renderer {
     const w = size * (def?.frame === 'wide' ? 1.5 : 1);
     ctx.fillStyle = s.ok ? rgba(PAL.marker, TINT.strong) : rgba(PAL.infection, TINT.faint);
     ctx.fillRect(s.x - w / 2 - this.px(5), s.y - size / 2 - this.px(5), w + this.px(10), size + this.px(10));
-    ctx.globalAlpha = s.ok ? 1 : 0.6;
+    ctx.globalAlpha = s.ok ? 1 : TINT.half;
     drawSymbol(ctx, p.type, s.x, s.y, size, { owner: p.owner, hatch: !s.ok });
     ctx.globalAlpha = 1;
     if (p.text) this.label(p.text, s.x, s.y + size / 2 + this.px(14), s.ok ? PAL.ink : PAL.infection, 12, 'ui');
@@ -956,7 +956,7 @@ export class Renderer {
       ctx.stroke();
       const when = now == null ? clock(a.t) : clock(Math.max(0, a.t - now));
       this.label(
-        `+${a.count} · ${when}`,
+        `+${a.count}, ${when}`,
         tipX + Math.cos(ang) * this.px(26),
         tipY + Math.sin(ang) * this.px(14),
         PAL.infection,

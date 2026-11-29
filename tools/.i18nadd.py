@@ -7,8 +7,9 @@ for lang, kv in data.items():
     s = open(p).read()
     for k, v in kv.items():
         line = "  '%s': %s,\n" % (k, json.dumps(v, ensure_ascii=False).replace("'", "\\'").replace('"', "'") if "'" not in v else json.dumps(v, ensure_ascii=False))
-        if re.search(r"^  '%s':" % re.escape(k), s, re.M):
-            s = re.sub(r"^  '%s':.*\n" % re.escape(k), lambda m: line, s, flags=re.M)
+        pat = r"^  '%s':(?:[ \t]*\n[ \t]+.*\n|.*\n)" % re.escape(k)
+        if re.search(pat, s, re.M):
+            s = re.sub(pat, lambda m: line, s, flags=re.M)
             continue
         m = re.search(r"^  '%s':.*\n" % re.escape(after), s, re.M)
         if not m:

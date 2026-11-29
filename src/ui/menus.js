@@ -1,5 +1,5 @@
 import { h, sheet, button, dismiss, typeInto, bandMarks, toast, ui } from './dom.js';
-import { t, fmt, clock, LANGS, getLang } from '../i18n/i18n.js';
+import { t, fmt, clock, words, LANGS, getLang } from '../i18n/i18n.js';
 import { CITIES, missionFor, UPGRADES, UPGRADE_ORDER, STANDARD } from '../game/campaign.js';
 import { MUTATORS, MUTATOR_ORDER, applyMutators } from '../sim/mutators.js';
 import { pickOutbreaks, pickArrivals, bankOf } from '../sim/mission.js';
@@ -31,7 +31,7 @@ export class CoverScreen {
         this.app.lastAnyName ? t('cover.anycity.r', { name: this.app.lastAnyName }) : t('cover.anycity.none'),
         () => this.app.openAnyCity(),
       ],
-      ['3', 'cover.coop', t('cover.coop.r', { n: coopRuns }), () => this.app.openFiles({ coop: true })],
+      ['3', 'cover.coop', coopRuns === 0 ? t('cover.coop.none') : coopRuns === 1 ? t('cover.coop.one') : t('cover.coop.r', { n: coopRuns }), () => this.app.openFiles({ coop: true })],
       ['4', 'cover.editor', t('cover.editor.r', { name: sheetName || 'Brennwick' }), () => this.app.openEditor()],
       ['5', 'cover.records', t('cover.records.r', { got, total: ACHIEVEMENTS.length }), () => this.app.openRecords()],
       ['6', 'cover.settings', t('cover.settings.r', { lang, vol: Math.round(d.settings.master * 100) }), () => this.app.openSettings()],
@@ -97,7 +97,9 @@ export function briefFacts(app, city, mutators = []) {
   const outbreaks = pickOutbreaks(map, grid, mission);
   const arrivals = pickArrivals(map, grid, mission);
   const plain = pickOutbreaks(map, grid, base);
+  const usual = pickArrivals(map, grid, base);
   return {
+    baseArrivals: usual,
     map,
     grid,
     base,
@@ -109,7 +111,7 @@ export function briefFacts(app, city, mutators = []) {
     sites: outbreaks.length,
     cases: outbreaks.reduce((a, o) => a + o.count, 0),
     river: map.rivers?.[0]?.name?.replace(/^River /, '').replace(/ Canal$/, '') || '',
-    bridges: grid.bridgeCount,
+    bridges: words(grid.bridgeCount),
     side: t('side.' + (bankOf(map, outbreaks[0]?.x ?? 0, outbreaks[0]?.y ?? 0) || 'north')),
     road: arrivals[0]?.road || '',
     time: arrivals[0] ? clock(arrivals[0].t) : '',
@@ -214,7 +216,16 @@ export class FilesScreen {
       f.arrivals.length
         ? [
             h('dt', null, t('files.arrivals')),
-            h('dd', null, f.arrivals.map(a => t('files.arrivalsVal', { count: a.count, time: clock(a.t) })).join(', ')),
+            h(
+              'dd',
+              null,
+              f.arrivals.map((a, i) => [
+                i ? ', ' : '',
+                amend(f.baseArrivals[i]?.count ?? a.count, a.count),
+                ' ',
+                t('files.arrivalsAt', { time: clock(a.t) }),
+              ]),
+            ),
           ]
         : null,
       h('dt', null, t('files.allocation')),
@@ -293,7 +304,10 @@ export class FilesScreen {
     else ui().append(el);
     if (!first) el.classList.remove('enter');
     this.brief = el;
-    typeInto(typed, t(`city.${city.id}.b`, f), { reduced: this.app.reduced || (!first && this.lastTyped === city.id) });
+    // The prose describes the usual night; when rule changes alter it, say so first instead of letting it mislead.
+    const changed = f.sites !== f.baseSites || f.cases !== f.baseCases || m.population !== b.population;
+    const lead = changed ? t('files.amendNote', { sites: f.sites, cases: f.cases, pop: fmt(m.population) }) + ' ' : '';
+    typeInto(typed, lead + t(`city.${city.id}.b`, f), { reduced: this.app.reduced || (!first && this.lastTyped === city.id) });
     this.lastTyped = city.id;
   }
   unmount() {

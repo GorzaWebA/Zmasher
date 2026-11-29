@@ -1,4 +1,5 @@
 import { audio } from '../audio/audio.js';
+import { t } from '../i18n/i18n.js';
 
 export function h(tag, attrs, ...kids) {
   const [name, ...classes] = tag.split('.');
@@ -142,7 +143,14 @@ export function typeInto(el, text, { cps = 60, reduced = false } = {}) {
 }
 
 export function switchEl(checked, onChange, label) {
-  const el = h('button.switch', { type: 'button', role: 'switch', 'aria-checked': String(!!checked), 'aria-label': label });
+  const el = h('button.switch', {
+    type: 'button',
+    role: 'switch',
+    'aria-checked': String(!!checked),
+    'aria-label': label,
+    'data-on': t('misc.on'),
+    'data-off': t('misc.off'),
+  });
   el.addEventListener('click', () => {
     const v = el.getAttribute('aria-checked') !== 'true';
     el.setAttribute('aria-checked', String(v));
@@ -153,7 +161,7 @@ export function switchEl(checked, onChange, label) {
 }
 
 export function bandMarks(n, max = 3) {
-  const el = h('span.bands', { role: 'img', 'aria-label': `${n} of ${max}` });
+  const el = h('span.bands', { role: 'img', 'aria-label': t('misc.ofN', { n, max }) });
   for (let i = 1; i <= max; i++) el.append(h(`i${i <= n ? '.on' : ''}`));
   return el;
 }

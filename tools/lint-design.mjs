@@ -4,20 +4,10 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = new URL('..', import.meta.url).pathname;
-const PALETTE = [
-  '#E9E2CF',
-  '#D8CFB7',
-  '#1D1B18',
-  '#59544A',
-  '#A9B7B5',
-  '#EDBE3A',
-  '#AD2B1A',
-  '#1F4C97',
-  '#2a2724',
-  '#D55E00',
-  '#0072B2',
-  '#F0E442',
-].map(c => c.toLowerCase());
+// The palette is whatever DESIGN.md section 2 lists, including the colour-blind swaps, so the doc stays the source.
+const design = readFileSync(join(root, 'DESIGN.md'), 'utf8');
+const section2 = design.slice(design.indexOf('## 2.'), design.indexOf('## 3.'));
+const PALETTE = [...section2.matchAll(/#[0-9A-Fa-f]{6}\b/g)].map(m => m[0].toLowerCase());
 const TINTS = ['12%', '25%', '50%', '75%'];
 const SIZES = ['--t12', '--t14', '--t16', '--t20', '--t32', '--t56', '--t88'];
 const problems = [];
@@ -48,6 +38,9 @@ for (const f of ['css/main.css', ...files('src')]) {
       if (/border-radius:\s*[1-9]/.test(line)) problems.push(`${where} rounded corner`);
     }
     for (const m of line.matchAll(/rgba\(PAL\.\w+,\s*(0\.\d+)\)/g)) problems.push(`${where} literal opacity ${m[1]}; use TINT`);
+    for (const m of line.matchAll(/globalAlpha\s*=\s*[^;]*?\b(0\.\d+)/g)) problems.push(`${where} literal alpha ${m[1]}; use TINT`);
+    if (f.endsWith('.css') && /var\(--f-display\)/.test(line) && /var\(--t(12|14|16)\)/.test(line))
+      problems.push(`${where} stencil below 20px`);
   });
 }
 for (const f of ['src/i18n/en.js']) {

@@ -100,7 +100,7 @@ export class SettingsForm {
           [t('keys.speed'), '', '', ', .'],
           [t('keys.restart'), '', '', 'R'],
           [t('keys.cancel'), t('keys.mouse.inspect'), '', 'Esc'],
-        ].map(([a, m, tc, k]) => h('tr', null, h('td', null, k), h('td', null, a), h('td', null, [m, tc].filter(Boolean).join(' · ')))),
+        ].map(([a, m, tc, k]) => h('tr', null, h('td', null, k), h('td', null, a), h('td', null, [m, tc].filter(Boolean).join(', ')))),
       ),
     );
     const body = [
@@ -283,7 +283,7 @@ export class RecordsForm {
                     h(
                       'td',
                       { style: { paddingLeft: '12px' } },
-                      [r.coop ? 'II' : '', ...r.mut.map(m => t('mut.' + m))].filter(Boolean).join(', ') || '·',
+                      [r.coop ? 'II' : '', ...r.mut.map(m => t('mut.' + m))].filter(Boolean).join(', ') || t('misc.none'),
                     ),
                     h('td.r', null, r.date),
                   ),

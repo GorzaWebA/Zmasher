@@ -1,6 +1,6 @@
 import { h, button, dismiss, bandMarks, ui, pct } from './dom.js';
 import { t, fmt, clock, gridRef } from '../i18n/i18n.js';
-import { PAL } from '../render/palette.js';
+import { PAL, TINT } from '../render/palette.js';
 import { audio } from '../audio/audio.js';
 import { bandFor, STANDARD } from '../game/campaign.js';
 import { recordResult } from '../game/save.js';
@@ -241,7 +241,7 @@ export class ResultsScreen {
       ch = hh - 22;
     const X = tm => pad + (tm / T) * (w - pad * 2);
     g.strokeStyle = PAL.graphite;
-    g.globalAlpha = 0.25;
+    g.globalAlpha = TINT.light;
     g.lineWidth = 1;
     g.beginPath();
     for (let m = 60; m < T; m += 60) {
@@ -295,7 +295,7 @@ export class ResultsScreen {
       if (sn.t <= this.scrubT + 0.01) snap = sn;
       else break;
     }
-    const bp = this.bp && Math.abs(this.scrubT - this.bp.t) < 30 ? { ...this.bp, text: `${t('res.broke')} · ${clock(this.bp.t)}` } : null;
+    const bp = this.bp && Math.abs(this.scrubT - this.bp.t) < 30 ? { ...this.bp, text: `${t('res.broke')}, ${clock(this.bp.t)}` } : null;
     return {
       units: this.sim.units.map((u, i) => ({ ...u, alive: snap?.units ? snap.units[i] : u.alive })),
       corridors: this.sim.corridors,

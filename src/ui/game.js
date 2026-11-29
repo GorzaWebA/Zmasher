@@ -899,6 +899,7 @@ export class GameScreen {
     p.append(h('span.t', null, clock(e.t)), text);
     const params = { ...e.params };
     if (params.unit) params.unit = t('unit.' + params.unit);
+    if ('street' in params && !params.street) params.street = e.x != null ? t('misc.square', { ref: gridRef(e.x, e.y) }) : t('misc.thatStreet');
     const msg = t('ev.' + e.key, params);
     this.els.log.append(p);
     typeInto(text, msg, { reduced: this.app.reduced });
@@ -984,7 +985,7 @@ export class GameScreen {
       this.refreshTick = 0;
       this.refresh();
     }
-    if (this.els.fps) this.els.fps.textContent = `${Math.round(this.app.fps)} fps · ${s.sim ? s.sim.n : s.ghosts.length / 2}`;
+    if (this.els.fps) this.els.fps.textContent = `${Math.round(this.app.fps)} fps, ${s.sim ? s.sim.n : s.ghosts.length / 2}`;
     let preview = null,
       hoverName = null;
     const note = this.note && performance.now() < this.note.until ? this.note : null;

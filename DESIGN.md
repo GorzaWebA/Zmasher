@@ -14,11 +14,11 @@ No neon, glow, glass, gradients, cartoon zombies or rounded UI.
 
 ## 2. Palette
 
-Six colours and two semantic colours. Nothing else appears except the tints below.
+Six colours and two semantic colours, plus the desk the binder lies on. Nothing else appears except the tints below.
 
 | Token | Hex | Role |
 |---|---|---|
-| `paper` | `#E9E2CF` | Background, street surface, panels. Warm, so ink isn't harsh on a phone at night. |
+| `paper` | `#E9E2CF` | Background, street surface, panels. |
 | `paper-2` | `#D8CFB7` | Built-up blocks, the report form, disabled fill. |
 | `ink` | `#1D1B18` | Text, road casings, every unit symbol. |
 | `graphite` | `#59544A` | Secondary text and hatching. 5.8:1 on paper, so it passes AA at 12px. |
@@ -26,6 +26,7 @@ Six colours and two semantic colours. Nothing else appears except the tints belo
 | `marker` | `#EDBE3A` | Selection, placement preview, focus, amended figures. A highlighter: "this, now". |
 | `infection` | `#AD2B1A` | Cases, infected streets, losses, the defeat stamp. 5.2:1 on paper. |
 | `safe` | `#1F4C97` | Shelters, sheltered counts, corridors, the victory stamp. |
+| `desk` | `#2A2724` | Everything outside the sheet: the margin around the plan, behind the boot screen and the share card. Never carries information. |
 
 - Red only means danger at that spot. The siren button is ink with a small red square, not a red button.
 - Infection and safe also differ by pattern: infection is hatching leaning right or a solid dot; safe is a triangle or a blue rule.
@@ -101,7 +102,13 @@ Buses: effects 0 dB, interface -8 dB, music -15 dB. Explosions duck the music. A
 
 ## 8. Copy
 
-Short declarative sentences. Specific nouns: street names, counts, times. No exclamation marks, British spelling, digits for numbers, no em dashes. Ban list: Unleash, Elevate, Dive in, Embark, Seamless, Immersive, Epic, Ultimate, Next-level, Journey, Adventure awaits, Get ready.
+Short declarative sentences, said the way a duty officer would say them: contractions are fine, the radio talks like people on a radio. No exclamation marks, British spelling, no em dashes, at most one line per screen that's trying to be memorable.
+
+Numbers: digits in tables, stats, times and measurements; words for one to nine in prose ("three sides", "two railway lines"); never a numeral at the start of a sentence. No list of exactly three when two or four is the truth.
+
+Separators are commas, colons or a new line. No middle dots: in Overpass they sit off-centre.
+
+Ban list: Unleash, Elevate, Dive in, Embark, Seamless, Immersive, Epic, Ultimate, Next-level, Journey, Adventure awaits, Get ready.
 
 Briefings quote facts measured from the map (which bank the site is on, how many bridges, which road arrivals use), so the copy can't drift from the plan. When rule changes alter a figure, the briefing strikes out the old one and highlights the new one.
 

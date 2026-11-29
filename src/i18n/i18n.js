@@ -21,6 +21,12 @@ export function t(key, params) {
   return s;
 }
 
+// Prose spells out one to nine where the language has the words; tables and stats keep digits.
+export function words(n) {
+  const w = DICTS[lang]['num.' + n];
+  return w ?? fmt(n);
+}
+
 export function has(key) {
   return key in en;
 }

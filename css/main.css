@@ -2,7 +2,7 @@
 :root {
   --paper: #E9E2CF; --paper-2: #D8CFB7; --ink: #1D1B18; --graphite: #59544A; --water: #A9B7B5; --marker: #EDBE3A;
   --infection: #AD2B1A; --safe: #1F4C97;
-  --desk: #2a2724;
+  --desk: #2A2724;
   --f-display: "Big Shoulders Stencil Display", "Arial Narrow", sans-serif;
   --f-ui: Overpass, "Arial Narrow", sans-serif;
   --f-mono: "Courier Prime", "Courier New", monospace;
@@ -302,11 +302,11 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 22px; background: var
 .field label { font-weight: 700; }
 .field .v { font: 400 var(--t14) var(--f-mono); min-width: 42px; text-align: right; }
 .switch { all: unset; box-sizing: border-box; width: 64px; height: 40px; border: 1.5px solid var(--ink); position: relative; cursor: pointer; background: var(--paper); font: 700 var(--t12) var(--f-mono); }
-.switch::after { content: 'OFF'; position: absolute; inset: 4px auto 4px 4px; width: 28px; background: var(--paper-2); border: 1px solid var(--ink); display: grid; place-items: center; transition: transform var(--t-press) var(--in); }
+.switch::after { content: attr(data-off); position: absolute; inset: 4px auto 4px 4px; width: 28px; background: var(--paper-2); border: 1px solid var(--ink); display: grid; place-items: center; transition: transform var(--t-press) var(--in); }
 .switch[aria-checked=true] { background: var(--ink); }
-.switch[aria-checked=true]::after { content: 'ON'; transform: translateX(26px); background: var(--marker); }
+.switch[aria-checked=true]::after { content: attr(data-on); transform: translateX(26px); background: var(--marker); }
 select, input[type=text], input[type=number], textarea { min-height: 44px; border: 1.5px solid var(--ink); background: var(--paper); border-radius: 0; padding: 0 var(--s3); font-family: var(--f-mono); font-size: var(--t14); width: 100%; user-select: text; -webkit-user-select: text; touch-action: auto; }
-select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%); background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+select { appearance: none; padding-right: 34px; background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%); background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
 textarea { padding: var(--s2) var(--s3); min-height: 70px; resize: vertical; font-size: var(--t12); word-break: break-all; }
 .keys { width: 100%; border-collapse: collapse; font-size: var(--t14); }
 .keys td { padding: 3px 0; border-bottom: 1px solid color-mix(in srgb, var(--graphite) 25%, transparent); }
@@ -395,7 +395,7 @@ textarea { padding: var(--s2) var(--s3); min-height: 70px; resize: vertical; fon
   .files .case { min-width: 150px; grid-template-columns: 22px 1fr; min-height: 52px; padding: var(--s2); border: 1px solid color-mix(in srgb, var(--graphite) 50%, transparent); }
   .files .case .desc, .files .case .best { display: none; }
   .files .case .name { font-size: var(--t14); }
-  .files .case.locked .seal { font-size: var(--t12); }
+  .files .case.locked .seal { font: 700 var(--t12)/1 var(--f-ui); text-transform: uppercase; letter-spacing: .06em; }
   .files .back-row { display: none; }
   .brief { left: calc(var(--s2) + var(--safe-l)); right: calc(var(--s2) + var(--safe-r)); bottom: calc(var(--s2) + var(--safe-b)); width: auto; max-height: 52%; }
   .report { left: calc(var(--s2) + var(--safe-l)); right: calc(var(--s2) + var(--safe-r)); top: auto; bottom: calc(var(--s2) + var(--safe-b)); width: auto; max-height: 62%; }
