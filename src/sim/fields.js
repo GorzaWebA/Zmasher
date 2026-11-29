@@ -1,11 +1,13 @@
 // Multi-source shortest paths over the walk grid with Dial's bucket queue. Edge costs are small
 // integers, so this beats a heap by a wide margin; it runs a few times a second per field.
 export const INF = 0xffff;
-const B = 512, MASK = B - 1;
+const B = 512,
+  MASK = B - 1;
 
 export class FieldSolver {
   constructor(cols, rows) {
-    this.cols = cols; this.rows = rows;
+    this.cols = cols;
+    this.rows = rows;
     const n = cols * rows;
     this.cap = n * 8;
     this.head = new Int32Array(B);
@@ -20,16 +22,28 @@ export class FieldSolver {
     const { cols, rows, head, next, cell, dist, cap } = this;
     out.fill(INF);
     head.fill(-1);
-    let used = 0, pending = 0, cur = INF;
+    let used = 0,
+      pending = 0,
+      cur = INF;
     const push = (c, d) => {
       if (used >= cap) return;
       const b = d & MASK;
-      cell[used] = c; dist[used] = d; next[used] = head[b]; head[b] = used; used++; pending++;
+      cell[used] = c;
+      dist[used] = d;
+      next[used] = head[b];
+      head[b] = used;
+      used++;
+      pending++;
     };
     for (let i = 0; i < sources.length; i++) {
-      const c = sources[i], d = sourceDist ? sourceDist[i] : 0;
+      const c = sources[i],
+        d = sourceDist ? sourceDist[i] : 0;
       if (c < 0 || enter[c] === INF) continue;
-      if (d < out[c]) { out[c] = d; push(c, d); if (d < cur) cur = d; }
+      if (d < out[c]) {
+        out[c] = d;
+        push(c, d);
+        if (d < cur) cur = d;
+      }
     }
     while (pending > 0 && cur < maxDist) {
       const b = cur & MASK;
@@ -39,20 +53,87 @@ export class FieldSolver {
       while (e !== -1) {
         const ne = next[e];
         pending--;
-        const c = cell[e], d = dist[e];
-        if (d !== cur) { next[e] = head[b]; head[b] = e; pending++; e = ne; continue; }
+        const c = cell[e],
+          d = dist[e];
+        if (d !== cur) {
+          next[e] = head[b];
+          head[b] = e;
+          pending++;
+          e = ne;
+          continue;
+        }
         if (d === out[c]) {
-          const x = c % cols, y = (c - x) / cols;
-          const l = x > 0, r = x < cols - 1, u = y > 0, dn = y < rows - 1;
+          const x = c % cols,
+            y = (c - x) / cols;
+          const l = x > 0,
+            r = x < cols - 1,
+            u = y > 0,
+            dn = y < rows - 1;
           let nc, w, nd;
-          if (l) { nc = c - 1; w = enter[nc]; if (w !== INF && (nd = d + w) < out[nc]) { out[nc] = nd; push(nc, nd); } }
-          if (r) { nc = c + 1; w = enter[nc]; if (w !== INF && (nd = d + w) < out[nc]) { out[nc] = nd; push(nc, nd); } }
-          if (u) { nc = c - cols; w = enter[nc]; if (w !== INF && (nd = d + w) < out[nc]) { out[nc] = nd; push(nc, nd); } }
-          if (dn) { nc = c + cols; w = enter[nc]; if (w !== INF && (nd = d + w) < out[nc]) { out[nc] = nd; push(nc, nd); } }
-          if (u && l && enter[c - 1] !== INF && enter[c - cols] !== INF) { nc = c - cols - 1; w = enter[nc]; if (w !== INF && (nd = d + ((w * 14 + 5) / 10 | 0)) < out[nc]) { out[nc] = nd; push(nc, nd); } }
-          if (u && r && enter[c + 1] !== INF && enter[c - cols] !== INF) { nc = c - cols + 1; w = enter[nc]; if (w !== INF && (nd = d + ((w * 14 + 5) / 10 | 0)) < out[nc]) { out[nc] = nd; push(nc, nd); } }
-          if (dn && l && enter[c - 1] !== INF && enter[c + cols] !== INF) { nc = c + cols - 1; w = enter[nc]; if (w !== INF && (nd = d + ((w * 14 + 5) / 10 | 0)) < out[nc]) { out[nc] = nd; push(nc, nd); } }
-          if (dn && r && enter[c + 1] !== INF && enter[c + cols] !== INF) { nc = c + cols + 1; w = enter[nc]; if (w !== INF && (nd = d + ((w * 14 + 5) / 10 | 0)) < out[nc]) { out[nc] = nd; push(nc, nd); } }
+          if (l) {
+            nc = c - 1;
+            w = enter[nc];
+            if (w !== INF && (nd = d + w) < out[nc]) {
+              out[nc] = nd;
+              push(nc, nd);
+            }
+          }
+          if (r) {
+            nc = c + 1;
+            w = enter[nc];
+            if (w !== INF && (nd = d + w) < out[nc]) {
+              out[nc] = nd;
+              push(nc, nd);
+            }
+          }
+          if (u) {
+            nc = c - cols;
+            w = enter[nc];
+            if (w !== INF && (nd = d + w) < out[nc]) {
+              out[nc] = nd;
+              push(nc, nd);
+            }
+          }
+          if (dn) {
+            nc = c + cols;
+            w = enter[nc];
+            if (w !== INF && (nd = d + w) < out[nc]) {
+              out[nc] = nd;
+              push(nc, nd);
+            }
+          }
+          if (u && l && enter[c - 1] !== INF && enter[c - cols] !== INF) {
+            nc = c - cols - 1;
+            w = enter[nc];
+            if (w !== INF && (nd = d + (((w * 14 + 5) / 10) | 0)) < out[nc]) {
+              out[nc] = nd;
+              push(nc, nd);
+            }
+          }
+          if (u && r && enter[c + 1] !== INF && enter[c - cols] !== INF) {
+            nc = c - cols + 1;
+            w = enter[nc];
+            if (w !== INF && (nd = d + (((w * 14 + 5) / 10) | 0)) < out[nc]) {
+              out[nc] = nd;
+              push(nc, nd);
+            }
+          }
+          if (dn && l && enter[c - 1] !== INF && enter[c + cols] !== INF) {
+            nc = c + cols - 1;
+            w = enter[nc];
+            if (w !== INF && (nd = d + (((w * 14 + 5) / 10) | 0)) < out[nc]) {
+              out[nc] = nd;
+              push(nc, nd);
+            }
+          }
+          if (dn && r && enter[c + 1] !== INF && enter[c + cols] !== INF) {
+            nc = c + cols + 1;
+            w = enter[nc];
+            if (w !== INF && (nd = d + (((w * 14 + 5) / 10) | 0)) < out[nc]) {
+              out[nc] = nd;
+              push(nc, nd);
+            }
+          }
         }
         e = ne;
       }
@@ -66,8 +147,10 @@ export class FieldSolver {
 // Picks the neighbouring cell that most decreases (sign=-1) or increases (sign=1) the field.
 // Returns the cell index or -1.
 export function stepCell(field, cols, rows, c, sign, walk) {
-  const x = c % cols, y = (c - x) / cols;
-  let best = -1, bv = field[c];
+  const x = c % cols,
+    y = (c - x) / cols;
+  let best = -1,
+    bv = field[c];
   if (bv === INF) bv = sign < 0 ? INF : 0;
   for (let dy = -1; dy <= 1; dy++) {
     const ny = y + dy;
@@ -81,7 +164,10 @@ export function stepCell(field, cols, rows, c, sign, walk) {
       if (dx && dy && walk && (!walk[y * cols + nx] || !walk[ny * cols + x])) continue;
       const v = field[nc];
       if (v === INF) continue;
-      if (sign < 0 ? v < bv : v > bv) { bv = v; best = nc; }
+      if (sign < 0 ? v < bv : v > bv) {
+        bv = v;
+        best = nc;
+      }
     }
   }
   return best;

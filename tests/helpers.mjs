@@ -12,10 +12,23 @@ export function smallCity(seed = 'Testwick', style = 'river') {
 }
 
 export function mission(over = {}) {
-  return { seed: 'unit', population: 260, sites: 1, casesPerSite: 5, budget: 2000, timeLimit: 240, failBelow: 0.3, abilities: { lowpass: 1, lance: 1 }, ...over };
+  return {
+    seed: 'unit',
+    population: 260,
+    sites: 1,
+    casesPerSite: 5,
+    budget: 2000,
+    timeLimit: 240,
+    failBelow: 0.3,
+    abilities: { lowpass: 1, lance: 1 },
+    ...over,
+  };
 }
 
-export function runFor(sim, ticks) { for (let i = 0; i < ticks && sim.state === 'running'; i++) sim.step(); return sim; }
+export function runFor(sim, ticks) {
+  for (let i = 0; i < ticks && sim.state === 'running'; i++) sim.step();
+  return sim;
+}
 
 export function fingerprint(sim) {
   let h = 0;
@@ -26,5 +39,9 @@ export function fingerprint(sim) {
 // Node has no localStorage; the save module only needs these three calls.
 export function fakeStorage() {
   const m = new Map();
-  globalThis.localStorage = { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) };
+  globalThis.localStorage = {
+    getItem: k => (m.has(k) ? m.get(k) : null),
+    setItem: (k, v) => m.set(k, String(v)),
+    removeItem: k => m.delete(k),
+  };
 }

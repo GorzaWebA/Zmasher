@@ -4,8 +4,21 @@ import { closestOnPolyline } from '../core/geom.js';
 
 const walkableAt = (grid, c) => c >= 0 && isWalkableTerrain(grid.terrain[c]);
 
+function nearLandmark(grid, c) {
+  const x = c % grid.cols,
+    y = (c - x) / grid.cols;
+  for (let dy = -3; dy <= 3; dy++)
+    for (let dx = -3; dx <= 3; dx++) {
+      const nx = x + dx,
+        ny = y + dy;
+      if (nx >= 0 && ny >= 0 && nx < grid.cols && ny < grid.rows && grid.landmark[ny * grid.cols + nx] >= 0) return true;
+    }
+  return false;
+}
+
 export function cellAt(grid, x, y) {
-  const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
+  const cx = Math.floor(x / CELL),
+    cy = Math.floor(y / CELL);
   if (cx < 0 || cy < 0 || cx >= grid.cols || cy >= grid.rows) return -1;
   return cy * grid.cols + cx;
 }
@@ -17,14 +30,26 @@ export function streetNameAt(map, grid, x, y) {
   let r = grid.roadId[c];
   if (r < 0) {
     for (let k = 1; k < 8 && r < 0; k++) {
-      for (const [dx, dy] of [[k, 0], [-k, 0], [0, k], [0, -k], [k, k], [-k, -k], [k, -k], [-k, k]]) {
+      for (const [dx, dy] of [
+        [k, 0],
+        [-k, 0],
+        [0, k],
+        [0, -k],
+        [k, k],
+        [-k, -k],
+        [k, -k],
+        [-k, k],
+      ]) {
         const cc = cellAt(grid, x + dx * CELL, y + dy * CELL);
-        if (cc >= 0 && grid.roadId[cc] >= 0) { r = grid.roadId[cc]; break; }
+        if (cc >= 0 && grid.roadId[cc] >= 0) {
+          r = grid.roadId[cc];
+          break;
+        }
       }
     }
   }
   if (r < 0) {
-    const park = (map.parks || []).find(p => p.name && Math.hypot((p.pts[0] - x), (p.pts[1] - y)) < 200);
+    const park = (map.parks || []).find(p => p.name && Math.hypot(p.pts[0] - x, p.pts[1] - y) < 200);
     return park ? park.name : '';
   }
   return map.roads[r].name;
@@ -34,16 +59,23 @@ function nearestCell(grid, x, y, radius, pred) {
   const c0 = cellAt(grid, x, y);
   if (c0 >= 0 && pred(c0)) return c0;
   const R = Math.ceil(radius / CELL);
-  let best = -1, bd = Infinity;
-  const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
-  for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
-    const nx = cx + dx, ny = cy + dy;
-    if (nx < 0 || ny < 0 || nx >= grid.cols || ny >= grid.rows) continue;
-    const c = ny * grid.cols + nx;
-    if (!pred(c)) continue;
-    const d = (((nx + 0.5) * CELL - x) ** 2) + (((ny + 0.5) * CELL - y) ** 2);
-    if (d < bd) { bd = d; best = c; }
-  }
+  let best = -1,
+    bd = Infinity;
+  const cx = Math.floor(x / CELL),
+    cy = Math.floor(y / CELL);
+  for (let dy = -R; dy <= R; dy++)
+    for (let dx = -R; dx <= R; dx++) {
+      const nx = cx + dx,
+        ny = cy + dy;
+      if (nx < 0 || ny < 0 || nx >= grid.cols || ny >= grid.rows) continue;
+      const c = ny * grid.cols + nx;
+      if (!pred(c)) continue;
+      const d = ((nx + 0.5) * CELL - x) ** 2 + ((ny + 0.5) * CELL - y) ** 2;
+      if (d < bd) {
+        bd = d;
+        best = c;
+      }
+    }
   return best;
 }
 
@@ -68,17 +100,27 @@ export function snapPlacement(ctx, type, x, y) {
     const c = nearestCell(grid, x, y, 18, cc => grid.terrain[cc] === T.LAND && grid.depth[cc] === 1 && grid.blockId[cc] >= 0);
     if (c < 0) return { ok: false, reason: 'place.needRoof', x, y };
     const [rx, ry] = cellCenter(grid, c);
-    let door = -1, dd = Infinity;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    let door = -1,
+      dd = Infinity;
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
       const nc = cellAt(grid, rx + dx * CELL, ry + dy * CELL);
       if (!walkableAt(grid, nc)) continue;
       const [nx, ny] = cellCenter(grid, nc);
       const d = (nx - x) ** 2 + (ny - y) ** 2;
-      if (d < dd) { dd = d; door = nc; }
+      if (d < dd) {
+        dd = d;
+        door = nc;
+      }
     }
     if (door < 0) return { ok: false, reason: 'place.needRoof', x, y };
     const [dx, dy] = cellCenter(grid, door);
     res = { x: rx, y: ry, ang: Math.atan2(dy - ry, dx - rx), cell: c, door, doorX: dx, doorY: dy, block: grid.blockId[c], roof: true };
+    if (type === 'shelter') res.cap = shelterCapacity(grid, res.block, grid.landmark[c] >= 0 || nearLandmark(grid, c));
   } else if (def.place === 'street' || def.place === 'any') {
     const c = nearestCell(grid, x, y, 10, cc => walkableAt(grid, cc));
     if (c < 0) return { ok: false, reason: 'place.needStreet', x, y };
@@ -89,7 +131,8 @@ export function snapPlacement(ctx, type, x, y) {
       const ang = res.ang;
       res.mines = [];
       for (let k = -1; k <= 1; k++) {
-        const mx = sx + Math.cos(ang) * def.spacing * k, my = sy + Math.sin(ang) * def.spacing * k;
+        const mx = sx + Math.cos(ang) * def.spacing * k,
+          my = sy + Math.sin(ang) * def.spacing * k;
         if (walkableAt(grid, cellAt(grid, mx, my))) res.mines.push([Math.round(mx * 10) / 10, Math.round(my * 10) / 10]);
       }
       if (res.mines.length < 2) return { ok: false, reason: 'place.needStreet', x, y };
@@ -97,7 +140,13 @@ export function snapPlacement(ctx, type, x, y) {
     if (type === 'charge' && res.bridge < 0) {
       // Snap a charge onto a bridge if one is within easy reach; that is nearly always what was meant.
       const bc = nearestCell(grid, x, y, 12, cc => grid.bridgeId[cc] >= 0);
-      if (bc >= 0) { const [bx, by] = cellCenter(grid, bc); res.x = bx; res.y = by; res.cell = bc; res.bridge = grid.bridgeId[bc]; }
+      if (bc >= 0) {
+        const [bx, by] = cellCenter(grid, bc);
+        res.x = bx;
+        res.y = by;
+        res.cell = bc;
+        res.bridge = grid.bridgeId[bc];
+      }
     }
   } else if (def.place === 'span') {
     const c = nearestCell(grid, x, y, 10, cc => walkableAt(grid, cc) && grid.terrain[cc] !== T.PLAZA);
@@ -105,8 +154,10 @@ export function snapPlacement(ctx, type, x, y) {
     const [sx, sy] = cellCenter(grid, c);
     const ra = roadAngleAt(map, grid, sx, sy);
     if (!ra) return { ok: false, reason: 'place.needStreet', x, y };
-    const nx = -Math.sin(ra.ang), ny = Math.cos(ra.ang);
-    const ox = ra.cx, oy = ra.cy;
+    const nx = -Math.sin(ra.ang),
+      ny = Math.cos(ra.ang);
+    const ox = ra.cx,
+      oy = ra.cy;
     const ends = [];
     for (const s of [-1, 1]) {
       let d = 0;
@@ -114,8 +165,10 @@ export function snapPlacement(ctx, type, x, y) {
       ends.push(d);
     }
     if (ends[0] + ends[1] + 2 > def.maxSpan) return { ok: false, reason: 'place.tooWide', x, y };
-    const ax = ox - nx * (ends[0] + 1.5), ay = oy - ny * (ends[0] + 1.5);
-    const bx = ox + nx * (ends[1] + 1.5), by = oy + ny * (ends[1] + 1.5);
+    const ax = ox - nx * (ends[0] + 1.5),
+      ay = oy - ny * (ends[0] + 1.5);
+    const bx = ox + nx * (ends[1] + 1.5),
+      by = oy + ny * (ends[1] + 1.5);
     const cells = spanCells(grid, ax, ay, bx, by);
     if (cells.length < 2) return { ok: false, reason: 'place.needStreet', x, y };
     res = { x: ox, y: oy, ang: ra.ang, ax, ay, bx, by, cells };
@@ -136,13 +189,27 @@ export function snapPlacement(ctx, type, x, y) {
   return { ...res, ok: true };
 }
 
+// A shelter holds what its building holds: a church hall takes more people than a corner shop.
+export function shelterCapacity(grid, block, landmark = false) {
+  const cells = grid.blocks[block]?.count ?? 60;
+  const cap = Math.round(Math.min(160, Math.max(58, 46 + 6.5 * Math.sqrt(cells))) * (landmark ? 1.3 : 1));
+  return cap;
+}
+
 export function spanCells(grid, ax, ay, bx, by) {
   const out = new Set();
   const L = Math.hypot(bx - ax, by - ay);
   const n = Math.ceil(L / 1.0);
   for (let i = 0; i <= n; i++) {
-    const x = ax + (bx - ax) * i / n, y = ay + (by - ay) * i / n;
-    for (const [ox, oy] of [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]]) {
+    const x = ax + ((bx - ax) * i) / n,
+      y = ay + ((by - ay) * i) / n;
+    for (const [ox, oy] of [
+      [0, 0],
+      [1.2, 0],
+      [-1.2, 0],
+      [0, 1.2],
+      [0, -1.2],
+    ]) {
       const c = cellAt(grid, x + ox, y + oy);
       if (c >= 0 && isWalkableTerrain(grid.terrain[c])) out.add(c);
     }
@@ -155,7 +222,10 @@ export function resolvePlan(ctx, plan) {
   const out = [];
   const placed = [];
   for (const p of plan.placements || []) {
-    if (p.type === 'corridor' || p.type === 'hold') { out.push(p); continue; }
+    if (p.type === 'corridor' || p.type === 'hold') {
+      out.push(p);
+      continue;
+    }
     const s = snapPlacement({ ...ctx, placements: placed, remaining: null }, p.type, p.x, p.y);
     if (!s.ok) continue;
     const rec = { ...p, ...s, tapX: p.x, tapY: p.y };

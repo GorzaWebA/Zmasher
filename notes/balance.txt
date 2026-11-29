@@ -1,10 +1,46 @@
-Zmasher balance run, 2026-11-28T21:11, 4 variants per scripted strategy
+Zmasher balance run, 2026-11-29T01:57, 8 variants per scripted strategy
 
 city               strategy   runs  won   avg saved  bands(1/2/3)  avg time  ms/tick
-Kessel Junction    none          2    0     34.9%    0/0/0            325s  0.79
-Kessel Junction    random        2    0     32.2%    0/0/0            249s  1.05
-Kessel Junction    turtle        4    1     50.7%    0/0/1            324s  0.70
-Kessel Junction    sensible      4    1     52.5%    0/0/1            369s  0.69
-Kessel Junction    balanced      4    1     51.1%    0/0/1            297s  0.64
+Tarnholm           none          2    0     82.1%    0/0/0            300s  0.47
+Tarnholm           random        2    0     67.4%    0/0/0            272s  0.48
+Tarnholm           turtle        8    5     97.3%    0/0/5            178s  0.43
+Tarnholm           sensible      8    6     98.3%    0/0/6            158s  0.36
+Tarnholm           balanced      8    8     99.2%    0/0/8            131s  0.38
+  winning survival: 97.9, 98.7, 99.0, 99.0, 99.4, 99.4, 99.4, 99.4, 99.4, 99.6, 99.6, 99.6, 99.6, 99.6, 99.8, 99.8, 99.8, 99.8, 99.8  -> suggested bands 99% / 100%
 
-Wall time 23 s.
+Lisby-on-Wend      none          2    0     37.7%    0/0/0            336s  0.73
+Lisby-on-Wend      random        2    0     37.9%    0/0/0            219s  0.75
+Lisby-on-Wend      turtle        8    1     80.9%    0/0/1            330s  0.57
+Lisby-on-Wend      sensible      8    2     85.3%    0/0/2            304s  0.51
+Lisby-on-Wend      balanced      8    1     80.2%    0/0/1            330s  0.50
+  winning survival: 98.9, 98.9, 99.5, 99.6  -> suggested bands 99% / 100%
+
+Kesby Junction     none          2    0     35.7%    0/0/0            306s  0.74
+Kesby Junction     random        2    0     33.7%    0/0/0            264s  0.73
+Kesby Junction     turtle        8    1     54.9%    0/0/1            383s  0.59
+Kesby Junction     sensible      8    2     64.9%    0/0/2            360s  0.56
+Kesby Junction     balanced      8    0     44.4%    0/0/0            382s  0.56
+  winning survival: 96.6, 99.7, 99.7  -> suggested bands 100% / 100%
+
+Marrowgate         none          2    0     32.9%    0/0/0            268s  0.80
+Marrowgate         random        2    0     34.0%    0/0/0            349s  0.96
+Marrowgate         turtle        8    0     60.3%    0/0/0            530s  0.57
+Marrowgate         sensible      8    3     71.2%    0/0/3            422s  0.55
+Marrowgate         balanced      8    2     54.8%    0/0/2            429s  0.57
+  winning survival: 96.2, 96.2, 97.2, 97.4, 99.2  -> suggested bands 96% / 99%
+
+Rookhythe Heights  none          2    0     32.9%    0/0/0            217s  0.90
+Rookhythe Heights  random        2    1     56.7%    0/0/1            316s  0.87
+Rookhythe Heights  turtle        8    1     69.3%    0/0/1            482s  0.58
+Rookhythe Heights  sensible      8    3     69.7%    0/0/3            439s  0.59
+Rookhythe Heights  balanced      8    3     76.0%    0/0/3            456s  0.55
+  winning survival: 83.3, 96.3, 96.3, 96.3, 97.7, 98.5, 98.7, 98.8  -> suggested bands 96% / 99%
+
+Greater Wendmouth  none          2    0     29.8%    0/0/0            218s  1.16
+Greater Wendmouth  random        2    0     29.9%    0/0/0            202s  1.29
+Greater Wendmouth  turtle        8    1     72.6%    0/0/1            553s  0.74
+Greater Wendmouth  sensible      8    2     67.2%    0/0/2            567s  0.81
+Greater Wendmouth  balanced      8    0     45.2%    0/0/0            507s  0.83
+  winning survival: 96.1, 98.1, 99.2  -> suggested bands 98% / 99%
+
+Wall time 210 s.
