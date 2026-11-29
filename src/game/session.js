@@ -1,7 +1,7 @@
 import { Sim, K } from '../sim/sim.js';
 import { TICK, UNITS, ABILITIES, STEER } from '../sim/defs.js';
 import { snapPlacement, roadAngleAt, cellAt } from '../sim/placement.js';
-import { pickOutbreaks, spawnCivilians } from '../sim/mission.js';
+import { pickOutbreaks, spawnCivilians, pickArrivals } from '../sim/mission.js';
 import { applyMutators } from '../sim/mutators.js';
 import { Rng } from '../core/rng.js';
 import { simplify, polylineLength } from '../core/geom.js';
@@ -15,18 +15,27 @@ export const SPEEDS = [0, 0.5, 1, 2, 4];
 export class Session {
   constructor(app, { map, grid, mission, mutators = [], mods = {}, key, coop = false, custom = false, cityIndex = -1, plan }) {
     this.app = app;
-    this.map = map; this.grid = grid;
+    this.map = map;
+    this.grid = grid;
     this.baseMission = mission;
-    this.mutators = mutators; this.mods = mods;
-    this.key = key; this.coop = coop; this.custom = custom; this.cityIndex = cityIndex;
+    this.mutators = mutators;
+    this.mods = mods;
+    this.key = key;
+    this.coop = coop;
+    this.custom = custom;
+    this.cityIndex = cityIndex;
     const applied = applyMutators(mission, mutators);
-    this.mission = applied.mission; this.rules = applied.rules; this.scoreMul = applied.scoreMul;
+    this.mission = applied.mission;
+    this.rules = applied.rules;
+    this.scoreMul = applied.scoreMul;
     this.outbreaks = pickOutbreaks(map, grid, this.mission);
+    this.arrivals = pickArrivals(map, grid, this.mission);
     const players = coop ? 2 : 1;
-    this.budget = Array.from({ length: players }, () => Math.round(this.mission.budget * (mods.budgetMul || 1) / players));
+    this.budget = Array.from({ length: players }, () => Math.round((this.mission.budget * (mods.budgetMul || 1)) / players));
     this.officer = 0;
     this.placements = [];
-    this.undoStack = []; this.redoStack = [];
+    this.undoStack = [];
+    this.redoStack = [];
     this.nextId = 1;
     this.phase = 'plan';
     this.speedIndex = 2;
@@ -36,29 +45,45 @@ export class Session {
     const rng = new Rng('sim:' + (this.mission.seed ?? map.seed) + ':' + mutators.join(','));
     const ghostPos = spawnCivilians(map, grid, this.mission.population, rng.fork('civ'), this.outbreaks);
     this.ghosts = new Float32Array(ghostPos.length * 2);
-    ghostPos.forEach(([x, y], i) => { this.ghosts[i * 2] = x; this.ghosts[i * 2 + 1] = y; });
+    ghostPos.forEach(([x, y], i) => {
+      this.ghosts[i * 2] = x;
+      this.ghosts[i * 2 + 1] = y;
+    });
     if (plan) this.loadPlan(plan);
   }
-
-  // Plan ------------------------------------------------------------------------------------------
 
   spent(owner = this.officer) {
     let s = 0;
     for (const p of this.placements) if ((p.owner || 0) === owner && UNITS[p.type]) s += UNITS[p.type].cost;
     return s;
   }
-  remaining(owner = this.officer) { return this.budget[owner] - this.spent(owner); }
+  remaining(owner = this.officer) {
+    return this.budget[owner] - this.spent(owner);
+  }
 
-  snapCtx() { return { map: this.map, grid: this.grid, outbreaks: this.outbreaks, placements: this.placements, remaining: this.remaining() }; }
+  snapCtx() {
+    return { map: this.map, grid: this.grid, outbreaks: this.outbreaks, placements: this.placements, remaining: this.remaining() };
+  }
 
   preview(type, x, y) {
     if (type === 'hold') return { ok: this.holdCount() < STEER.holds && this.walkableAt(x, y), x, y, reason: 'place.needStreet' };
     return snapPlacement(this.snapCtx(), type, x, y);
   }
 
-  walkableAt(x, y) { const c = cellAt(this.grid, x, y); return c >= 0 && [1, 3, 4, 6, 7].includes(this.grid.terrain[c]); }
-  holdCount(owner = this.officer) { return (this.phase === 'plan' ? this.placements.filter(p => p.type === 'hold' && (p.owner || 0) === owner).length : this.sim.holds.filter(h => h.owner === owner).length); }
-  corridorCount(owner = this.officer) { return (this.phase === 'plan' ? this.placements.filter(p => p.type === 'corridor' && (p.owner || 0) === owner).length : this.sim.corridors.filter(c => c.owner === owner).length); }
+  walkableAt(x, y) {
+    const c = cellAt(this.grid, x, y);
+    return c >= 0 && [1, 3, 4, 6, 7].includes(this.grid.terrain[c]);
+  }
+  holdCount(owner = this.officer) {
+    return this.phase === 'plan'
+      ? this.placements.filter(p => p.type === 'hold' && (p.owner || 0) === owner).length
+      : this.sim.holds.filter(h => h.owner === owner).length;
+  }
+  corridorCount(owner = this.officer) {
+    return this.phase === 'plan'
+      ? this.placements.filter(p => p.type === 'corridor' && (p.owner || 0) === owner).length
+      : this.sim.corridors.filter(c => c.owner === owner).length;
+  }
 
   pushHistory() {
     this.undoStack.push(this.placements.map(p => ({ ...p })));
@@ -88,9 +113,19 @@ export class Session {
     if (this.corridorCount() >= STEER.corridors) return { ok: false, reason: 'place.limit' };
     const s = simplify(pts, 3);
     if (polylineLength(s) < 30) return { ok: false, reason: 'place.needStreet' };
-    if (this.phase === 'run') { this.sim.command({ type: 'corridor', pts: s, owner: this.officer }); return { ok: true }; }
+    if (this.phase === 'run') {
+      this.sim.command({ type: 'corridor', pts: s, owner: this.officer });
+      return { ok: true };
+    }
     this.pushHistory();
-    this.placements.push({ id: this.nextId++, type: 'corridor', owner: this.officer, pts: s.map(v => Math.round(v * 10) / 10), x: s[0], y: s[1] });
+    this.placements.push({
+      id: this.nextId++,
+      type: 'corridor',
+      owner: this.officer,
+      pts: s.map(v => Math.round(v * 10) / 10),
+      x: s[0],
+      y: s[1],
+    });
     return { ok: true };
   }
 
@@ -102,15 +137,33 @@ export class Session {
     return p;
   }
 
-  undo() { if (!this.undoStack.length) return false; this.redoStack.push(this.placements); this.placements = this.undoStack.pop(); return true; }
-  redo() { if (!this.redoStack.length) return false; this.undoStack.push(this.placements); this.placements = this.redoStack.pop(); return true; }
-  clear() { if (!this.placements.length) return; this.pushHistory(); this.placements = []; }
+  undo() {
+    if (!this.undoStack.length) return false;
+    this.redoStack.push(this.placements);
+    this.placements = this.undoStack.pop();
+    return true;
+  }
+  redo() {
+    if (!this.redoStack.length) return false;
+    this.undoStack.push(this.placements);
+    this.placements = this.redoStack.pop();
+    return true;
+  }
+  clear() {
+    if (!this.placements.length) return;
+    this.pushHistory();
+    this.placements = [];
+  }
 
   planRecord() {
     return {
-      placements: this.placements.map(p => p.type === 'corridor' ? { type: 'corridor', owner: p.owner, pts: p.pts }
-        : p.type === 'hold' ? { type: 'hold', owner: p.owner, x: p.x, y: p.y }
-          : { type: p.type, owner: p.owner, x: Math.round(p.tapX * 10) / 10, y: Math.round(p.tapY * 10) / 10 }),
+      placements: this.placements.map(p =>
+        p.type === 'corridor'
+          ? { type: 'corridor', owner: p.owner, pts: p.pts }
+          : p.type === 'hold'
+            ? { type: 'hold', owner: p.owner, x: p.x, y: p.y }
+            : { type: p.type, owner: p.owner, x: Math.round(p.tapX * 10) / 10, y: Math.round(p.tapY * 10) / 10 },
+      ),
     };
   }
 
@@ -119,7 +172,8 @@ export class Session {
     for (const p of plan.placements || []) {
       const prev = this.officer;
       this.officer = p.owner || 0;
-      if (p.type === 'corridor') this.placements.push({ id: this.nextId++, type: 'corridor', owner: this.officer, pts: p.pts, x: p.pts[0], y: p.pts[1] });
+      if (p.type === 'corridor')
+        this.placements.push({ id: this.nextId++, type: 'corridor', owner: this.officer, pts: p.pts, x: p.pts[0], y: p.pts[1] });
       else if (p.type === 'hold') this.placements.push({ id: this.nextId++, type: 'hold', owner: this.officer, x: p.x, y: p.y });
       else {
         const s = snapPlacement({ ...this.snapCtx(), remaining: null }, p.type, p.x, p.y);
@@ -127,16 +181,25 @@ export class Session {
       }
       this.officer = prev;
     }
-    this.undoStack = []; this.redoStack = [];
+    this.undoStack = [];
+    this.redoStack = [];
   }
-
-  // Run -------------------------------------------------------------------------------------------
 
   start() {
     const plan = this.planRecord();
     const d = load();
-    if (this.planKey || this.key) { d.plans[this.planKey || this.key] = plan; save(); }
-    this.sim = new Sim({ map: this.map, grid: this.grid, mission: { ...this.baseMission, players: this.coop ? 2 : 1 }, plan, mods: this.mods, mutators: this.mutators });
+    if (this.planKey || this.key) {
+      d.plans[this.planKey || this.key] = plan;
+      save();
+    }
+    this.sim = new Sim({
+      map: this.map,
+      grid: this.grid,
+      mission: { ...this.baseMission, players: this.coop ? 2 : 1 },
+      plan,
+      mods: this.mods,
+      mutators: this.mutators,
+    });
     this.phase = 'run';
     this.acc = 0;
     this.speedIndex = 2;
@@ -145,16 +208,28 @@ export class Session {
     this.lastCaseMark = 0;
   }
 
-  get speed() { return SPEEDS[this.speedIndex]; }
-  setSpeed(i) { this.speedIndex = Math.max(0, Math.min(SPEEDS.length - 1, i)); }
+  get speed() {
+    return SPEEDS[this.speedIndex];
+  }
+  setSpeed(i) {
+    this.speedIndex = Math.max(0, Math.min(SPEEDS.length - 1, i));
+  }
 
   advance(dt) {
     if (this.phase !== 'run' || !this.sim) return 0;
     const sim = this.sim;
-    if (sim.state !== 'running') { this.endTimer += dt; return 1; }
+    if (sim.state !== 'running') {
+      this.endTimer += dt;
+      return 1;
+    }
     this.acc += Math.min(dt, 0.1) * this.speed;
     let steps = 0;
-    while (this.acc >= TICK && steps < 12) { sim.step(); this.acc -= TICK; steps++; if (sim.state !== 'running') break; }
+    while (this.acc >= TICK && steps < 12) {
+      sim.step();
+      this.acc -= TICK;
+      steps++;
+      if (sim.state !== 'running') break;
+    }
     if (steps >= 12) this.acc = 0;
     return this.acc / TICK;
   }
@@ -164,16 +239,49 @@ export class Session {
     const sim = this.sim;
     if (this.phase === 'plan' || !sim) {
       return {
-        units: this.placements.filter(p => UNITS[p.type]).map(p => ({ ...p, alive: true, open: false, mines: p.mines?.map(([x, y]) => ({ x, y, armed: true })), maxHp: null, hp: null, range: (UNITS[p.type].range || 0) * (this.mods.rangeMul?.[p.type] || 1) * this.rules.rangeMul, occ: 0, cap: p.type === 'shelter' ? Math.round(UNITS.shelter.capacity * (this.mods.shelterCap || 1)) : 0 })),
+        units: this.placements
+          .filter(p => UNITS[p.type])
+          .map(p => ({
+            ...p,
+            alive: true,
+            open: false,
+            mines: p.mines?.map(([x, y]) => ({ x, y, armed: true })),
+            maxHp: null,
+            hp: null,
+            range: (UNITS[p.type].range || 0) * (this.mods.rangeMul?.[p.type] || 1) * this.rules.rangeMul,
+            occ: 0,
+            cap: this.capacityOf(p),
+          })),
         corridors: this.placements.filter(p => p.type === 'corridor'),
         holds: this.placements.filter(p => p.type === 'hold'),
-        outbreaks: this.outbreaks, ghosts: this.ghosts, showSpans: true, ...extra,
+        outbreaks: this.outbreaks,
+        arrivals: this.arrivals,
+        ghosts: this.ghosts,
+        showSpans: true,
+        ...extra,
       };
     }
-    return { sim, units: sim.units, corridors: sim.corridors, holds: sim.holds, outbreaks: this.outbreaks, speed: this.speed, showSpans: true, ...extra };
+    return {
+      sim,
+      units: sim.units,
+      corridors: sim.corridors,
+      holds: sim.holds,
+      outbreaks: this.outbreaks,
+      arrivals: sim.arrivals.filter(a => !a.done),
+      clock: sim.time,
+      speed: this.speed,
+      showSpans: true,
+      ...extra,
+    };
   }
 
-  abilityIds() { return Object.keys(ABILITIES).filter(id => (this.mission.abilities?.[id] || 0) > 0 && this.rules.abilities); }
+  capacityOf(p) {
+    return p.type === 'shelter' ? Math.round((p.cap || UNITS.shelter.capacity) * (this.mods.shelterCap || 1)) : 0;
+  }
+
+  abilityIds() {
+    return Object.keys(ABILITIES).filter(id => (this.mission.abilities?.[id] || 0) > 0 && this.rules.abilities);
+  }
   defaultLineFor(x, y) {
     const ra = roadAngleAt(this.map, this.grid, x, y);
     const a = ra ? ra.ang : 0;
@@ -182,24 +290,27 @@ export class Session {
   }
 
   callIn(id, x, y, x2, y2) {
-    if (!this.sim.canCall(this.officer, id)) { audio.deny(); return false; }
+    if (!this.sim.canCall(this.officer, id)) {
+      audio.deny();
+      return false;
+    }
     this.sim.command({ type: 'ability', id, owner: this.officer, x, y, x2, y2 });
     audio.radio();
     return true;
   }
 
-  countsText() {
-    const c = this.sim ? this.sim.lastCounts || this.sim.counts() : null;
-    return c;
-  }
-
   restart() {
     this.restarts++;
-    const d = load(); d.counters.restarts = (d.counters.restarts || 0) + 1; save();
+    const d = load();
+    d.counters.restarts = (d.counters.restarts || 0) + 1;
+    save();
     this.start();
   }
 
-  backToPlan() { this.phase = 'plan'; this.sim = null; }
+  backToPlan() {
+    this.phase = 'plan';
+    this.sim = null;
+  }
 }
 
 export { K, t };

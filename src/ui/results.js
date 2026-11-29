@@ -1,103 +1,186 @@
-import { h, sheet, button, toast, dismiss, bandMarks, ui } from './dom.js';
+import { h, button, dismiss, bandMarks, ui, pct } from './dom.js';
 import { t, fmt, clock, gridRef } from '../i18n/i18n.js';
 import { PAL } from '../render/palette.js';
 import { audio } from '../audio/audio.js';
 import { bandFor } from '../game/campaign.js';
-import { recordResult, load } from '../game/save.js';
+import { recordResult } from '../game/save.js';
 import { evaluate } from '../game/achievements.js';
 import { symbolSVG } from '../render/symbols.js';
 
-// The after-action report: the stamp, the numbers, a timeline you can scrub, and where the plan broke.
+// The after-action report: a carbon form with the stamp, the numbers, a timeline to scrub, and where it broke.
 export class ResultsScreen {
   constructor(app, session) {
-    this.app = app; this.s = session;
+    this.app = app;
+    this.session = session;
     this.sim = session.sim;
     this.scrubT = this.sim.time;
     this.playing = false;
   }
 
   mount() {
-    const s = this.s, sim = this.sim, r = sim.result;
+    const s = this.session,
+      sim = this.sim,
+      r = sim.result;
     const band = bandFor(r, s.mission);
-    const rec = s.key ? recordResult(s.key, r, band, { mutators: s.mutators, coop: s.coop }) : { pointsGained: 0, newBest: false, prevBest: 0 };
-    const fresh = evaluate({ result: r, band, mission: s.mission, mutators: s.mutators, coop: s.coop, custom: s.custom });
-    this.bp = sim.breakPoint();
+    const rec = s.key
+      ? recordResult(s.key, r, band, { mutators: s.mutators, coop: s.coop })
+      : { pointsGained: 0, newBest: false, prevBest: 0 };
+    const fresh = evaluate({ result: r, band, mission: s.mission, mutators: s.mutators, coop: s.coop, custom: s.custom, sim });
     const won = r.state === 'won';
-    const pop = r.population;
-    const stamp = h(`div.stamp.${won ? 'won' : 'lost'}`, null, t(won ? 'res.won' : 'res.lost'));
-    const reason = h('p', { style: { margin: '0 0 16px', fontFamily: 'var(--f-mono)' } }, t('res.reason.' + r.reason, { n: Math.round((s.mission.failBelow ?? 0.35) * 100) }));
-    const rows = [
-      ['key', t('res.accounted'), `${t('res.ofpop', { n: fmt(r.survivors), pop: fmt(pop) })} · ${Math.round(r.rate * 100)}%`],
-      ['', t('res.sheltered'), fmt(r.sheltered)],
-      ['', t('res.infected'), fmt(r.stats.infected)],
-      ['', t('res.ownfire'), fmt(r.ownFire)],
-      r.stats.drowned ? ['', t('res.drowned'), fmt(r.stats.drowned)] : null,
-      ['', t('res.killed'), fmt(r.stats.killedZ)],
-      r.stats.bridgesLost ? ['', t('res.bridges'), fmt(r.stats.bridgesLost)] : null,
-      ['', t('res.spent'), `${fmt(r.stats.spent.reduce((a, b) => a + b, 0))} / ${fmt(sim.budget.reduce((a, b) => a + b, 0))}`],
-      ['', t('res.time'), clock(r.time)],
-      won ? ['key', t('res.score'), fmt(r.score)] : null,
-    ].filter(Boolean);
-    const table = h('table', null, h('tbody', null, rows.map(([cls, a, b]) => h(`tr${cls ? '.' + cls : ''}`, null, h('td.lbl', null, a), h('td', null, b)))));
+    const bp = sim.breakPoint();
+    // A break only counts if it came after the opening minute or the city was lost; otherwise it held.
+    this.bp = bp && (bp.t > 45 || !won) ? bp : null;
+    const spent = r.stats.spent.reduce((a, b) => a + b, 0),
+      budget = sim.budget.reduce((a, b) => a + b, 0);
+    const box = (label, value, cls = '') => h(`div.box${cls ? '.' + cls : ''}`, null, h('span', null, label), h('b', null, value));
+    const boxes = h(
+      'div.boxes',
+      null,
+      box(t('res.accounted'), `${t('res.ofpop', { n: fmt(r.survivors), pop: fmt(r.population) })} · ${pct(r.rate)}`, 'w6.headline'),
+      box(t('res.sheltered'), fmt(r.sheltered)),
+      box(t('res.infected'), fmt(r.stats.infected)),
+      box(t('res.ownfire'), fmt(r.ownFire)),
+      box(t('res.killed'), fmt(r.stats.killedZ)),
+      box(t('res.bridges'), fmt(r.stats.bridgesLost)),
+      box(t('res.time'), clock(r.time)),
+      box(t('res.spent'), `${fmt(spent)} / ${fmt(budget)}`, 'w3'),
+      won ? box(t('res.score'), fmt(r.score), 'w3.headline') : box(t('res.score'), '·', 'w3'),
+    );
+    const reason = h(
+      'p.mono',
+      { style: { margin: '0 0 10px' } },
+      t('res.reason.' + r.reason, { n: Math.round((s.mission.failBelow ?? 0.35) * 100) }),
+    );
     const extras = [];
     if (won) {
-      extras.push(h('p', { style: { margin: '0 0 6px', display: 'flex', gap: '10px', alignItems: 'center' } }, h('span.micro', null, t('res.band')), bandMarks(band), h('b', null, t('band.' + band))));
-      if (rec.newBest && rec.prevBest) extras.push(h('p.mono', { style: { margin: '0 0 6px' } }, t('res.newBest')));
-      else if (rec.prevBest) extras.push(h('p.mono', { style: { margin: '0 0 6px', color: 'var(--graphite)' } }, t('res.best', { n: fmt(rec.prevBest) })));
-      if (sim.scoreMul !== 1) extras.push(h('p.mono', { style: { margin: '0 0 6px' } }, t('res.mutators', { mul: sim.scoreMul })));
-      if (rec.pointsGained) extras.push(h('p.mono', { style: { margin: '0 0 6px' } }, t('res.points', { n: rec.pointsGained })));
+      extras.push(
+        h(
+          'p',
+          { class: 'row', style: { margin: '0 0 6px' } },
+          h('span.label', null, t('res.band')),
+          bandMarks(band),
+          h('b', null, t('band.' + band)),
+        ),
+      );
+      const lines = [];
+      if (rec.newBest && rec.prevBest) lines.push(t('res.newBest'));
+      else if (rec.prevBest) lines.push(t('res.best', { n: fmt(rec.prevBest) }));
+      if (sim.scoreMul !== 1) lines.push(t('res.mutators', { mul: sim.scoreMul }));
+      if (rec.pointsGained) lines.push(t('res.points', { n: rec.pointsGained }));
+      if (lines.length) extras.push(h('p.mono', { style: { margin: '0 0 10px' } }, lines.join(' ')));
     }
+    if (fresh.length)
+      extras.push(
+        h(
+          'div.noted',
+          null,
+          h('b', null, t('res.noted')),
+          fresh.map(id =>
+            h('p', null, h('b', { style: { display: 'inline', color: 'var(--ink)' } }, t('ach.' + id)), ' · ', t('achd.' + id)),
+          ),
+        ),
+      );
     const canvas = h('canvas.chart', { 'aria-label': t('res.timeline') });
-    const legend = h('div.legend', null,
+    const legend = h(
+      'div.legend',
+      null,
       h('span', null, h('i', { style: { background: PAL.ink } }), t('res.lg.out')),
       h('span', null, h('i', { style: { background: PAL.safe } }), t('res.lg.safe')),
       h('span', null, h('i', { style: { background: PAL.infection } }), t('res.lg.cases')),
-      h('span', null, h('i', { style: { background: PAL.graphite, height: '9px', width: '2px' } }), t('res.lg.event')));
-    const slider = h('input', { type: 'range', min: 0, max: Math.round(sim.time * 10), value: Math.round(sim.time * 10), 'aria-label': t('res.timeline') });
-    slider.addEventListener('input', () => { this.playing = false; this.setT(slider.value / 10); });
+      h('span', null, h('i', { style: { background: PAL.graphite, height: '9px', width: '2px' } }), t('res.lg.event')),
+    );
+    const slider = h('input', {
+      type: 'range',
+      min: 0,
+      max: Math.round(sim.time * 10),
+      value: Math.round(sim.time * 10),
+      'aria-label': t('res.timeline'),
+    });
+    slider.addEventListener('input', () => {
+      this.playing = false;
+      this.setT(slider.value / 10);
+    });
     const playBtn = button(h('span', { html: symbolSVG('speedPlay') }), () => this.togglePlay(), { cls: 'icon-btn' });
     playBtn.setAttribute('aria-label', t('res.play'));
     const tLabel = h('span.mono', { style: { minWidth: '48px', textAlign: 'right' } }, clock(sim.time));
-    this.slider = slider; this.playBtn = playBtn; this.tLabel = tLabel; this.canvas = canvas;
+    Object.assign(this, { slider, playBtn, tLabel, canvas });
     let broke;
-    const early = this.bp && this.bp.t > 45;
-    if (this.bp && (early || !won)) {
-      const line = t('res.brokeLine', { time: clock(this.bp.t), street: this.bp.street || gridRef(this.bp.x, this.bp.y), ref: gridRef(this.bp.x, this.bp.y), n: this.bp.count });
-      broke = h('div.broke-at', null, h('b', null, t('res.broke')), line, h('div', { style: { marginTop: '6px' } }, button(t('res.show'), () => this.showBreak())));
-    } else broke = h('div.broke-at', { style: { borderColor: 'var(--safe)' } }, h('b', { style: { color: 'var(--safe)' } }, t('res.broke')), t('res.noBreak'));
+    if (this.bp) {
+      const line = t('res.brokeLine', {
+        time: clock(this.bp.t),
+        street: this.bp.street || gridRef(this.bp.x, this.bp.y),
+        ref: gridRef(this.bp.x, this.bp.y),
+        n: this.bp.count,
+      });
+      broke = h(
+        'div.broke-at',
+        null,
+        h('b', null, t('res.broke')),
+        line,
+        h(
+          'div',
+          { style: { marginTop: '6px' } },
+          button(t('res.show'), () => this.showBreak()),
+        ),
+      );
+    } else broke = h('div.broke-at.held', null, h('b', null, t('res.held')), t('res.noBreak'));
 
-    const acts = [button(t('res.again'), () => this.app.restartRun(), { cls: won ? '' : 'primary', key: 'R' }), button(t('res.replan'), () => this.app.replan(), { key: 'P' })];
-    const next = this.app.nextCityIndex(this.s);
-    if (won && next != null) acts.push(button(t('res.next'), () => this.app.openCity(next), { cls: 'primary', key: 'N' }));
-    acts.push(button(t('res.files'), () => this.app.quitToFiles(), { cls: 'ghost' }));
+    const acts = [
+      button(t('res.again'), () => this.app.restartRun(), { cls: won ? '' : 'primary', key: 'R', sound: 'page' }),
+      button(t('res.replan'), () => this.app.replan(), { key: 'P', sound: 'page' }),
+    ];
+    const next = this.app.nextCityIndex(s);
+    if (won && next != null) acts.push(button(t('res.next'), () => this.app.openCity(next), { cls: 'primary', key: 'N', sound: 'page' }));
+    acts.push(button(t('res.files'), () => this.app.quitToFiles(), { cls: 'ghost', sound: 'page' }));
 
-    const el = sheet({ cls: 'report', sec: '§5', title: `${t('res.title')} · ${s.map.name}`, body: [
-      stamp, reason, table, ...extras, h('h3.micro', { style: { margin: '10px 0 4px' } }, t('res.timeline')), canvas, legend,
-      h('div.scrub', null, playBtn, slider, tLabel), broke, h('div.row', null, acts),
-    ] });
+    const el = h(
+      'section.report.enter',
+      { role: 'region', 'aria-label': t('res.title') },
+      h('header.form-head', null, h('span', null, 'ZM-83/R'), h('b', null, `${t('res.title')} · ${s.map.name}`)),
+      h(
+        'div.form-body',
+        null,
+        h(`div.stamp.${won ? 'won' : 'lost'}`, null, t(won ? 'res.won' : 'res.lost')),
+        reason,
+        boxes,
+        ...extras,
+        h('h3.label', { style: { margin: '10px 0 4px' } }, t('res.timeline')),
+        canvas,
+        legend,
+        h('div.scrub', null, playBtn, slider, tLabel),
+        broke,
+        h('div.row', null, acts),
+      ),
+    );
     ui().append(el);
     this.el = el;
     const cam = this.app.renderer.cam;
-    cam.insets = innerWidth < 900 ? { top: 0, bottom: innerHeight * 0.55, left: 0, right: 0 } : { top: 0, bottom: 0, left: 0, right: Math.min(480, innerWidth * 0.46) + 20 };
-    cam.fit(30);
+    const portrait = innerWidth <= 560 && innerHeight > innerWidth;
+    cam.insets = portrait
+      ? { top: 0, bottom: innerHeight * 0.6, left: 0, right: 0 }
+      : { top: 0, bottom: 0, left: 0, right: Math.min(500, innerWidth * 0.56) + 20 };
+    cam.fit(20);
     if (!this.app.reduced) cam.kick(0, 4);
     audio.stamp();
     this.setT(sim.time);
     requestAnimationFrame(() => this.drawChart());
     canvas.addEventListener('pointerdown', e => this.chartScrub(e));
-    canvas.addEventListener('pointermove', e => { if (e.buttons) this.chartScrub(e); });
-    for (const id of fresh) setTimeout(() => toast(t('res.ach', { name: t('ach.' + id) }), { level: 'good', sub: t('achd.' + id), ms: 4200 }), 900);
+    canvas.addEventListener('pointermove', e => {
+      if (e.buttons) this.chartScrub(e);
+    });
     this.onResize = () => this.drawChart();
     addEventListener('resize', this.onResize);
   }
 
-  unmount() { removeEventListener('resize', this.onResize); dismiss(this.el); }
+  unmount() {
+    removeEventListener('resize', this.onResize);
+    dismiss(this.el);
+  }
 
   chartScrub(e) {
     const r = this.canvas.getBoundingClientRect();
-    const k = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
     this.playing = false;
-    this.setT(k * this.sim.time);
+    this.setT(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * this.sim.time);
   }
 
   setT(tm) {
@@ -114,7 +197,6 @@ export class ResultsScreen {
   }
 
   showBreak() {
-    this.playing = false;
     this.setT(Math.max(0, this.bp.t - 4));
     const cam = this.app.renderer.cam;
     cam.focus(this.bp.x, this.bp.y, Math.max(cam.zoom, cam.minZoom * 2.2));
@@ -126,63 +208,94 @@ export class ResultsScreen {
     const c = this.canvas;
     if (!c?.isConnected) return;
     const dpr = Math.min(2, devicePixelRatio || 1);
-    const w = c.clientWidth, hh = c.clientHeight;
+    const w = c.clientWidth,
+      hh = c.clientHeight;
     if (!w) return;
-    c.width = w * dpr; c.height = hh * dpr;
+    c.width = w * dpr;
+    c.height = hh * dpr;
     const g = c.getContext('2d');
     g.scale(dpr, dpr);
-    g.fillStyle = PAL.paper; g.fillRect(0, 0, w, hh);
-    const tl = this.sim.timeline, T = Math.max(1, this.sim.time), N = this.sim.n;
-    const pad = 6, ch = hh - 22;
-    g.strokeStyle = 'rgba(110,104,91,.35)'; g.lineWidth = 1;
+    g.fillStyle = PAL.paper;
+    g.fillRect(0, 0, w, hh);
+    const tl = this.sim.timeline,
+      T = Math.max(1, this.sim.time);
+    const N = Math.max(...tl.map(p => p.civ + p.sheltered + p.z), 1);
+    const pad = 6,
+      ch = hh - 22;
+    const X = tm => pad + (tm / T) * (w - pad * 2);
+    g.strokeStyle = PAL.graphite;
+    g.globalAlpha = 0.25;
+    g.lineWidth = 1;
     g.beginPath();
-    for (let m = 60; m < T; m += 60) { const x = pad + (m / T) * (w - pad * 2); g.moveTo(x, 4); g.lineTo(x, ch); }
+    for (let m = 60; m < T; m += 60) {
+      g.moveTo(X(m), 4);
+      g.lineTo(X(m), ch);
+    }
     g.stroke();
-    g.font = '10px "Courier Prime", monospace'; g.fillStyle = PAL.graphite;
-    for (let m = 60; m < T; m += 60) g.fillText(String(m / 60), pad + (m / T) * (w - pad * 2) + 2, ch - 3);
-    const line = (key, color, width = 2) => {
+    g.globalAlpha = 1;
+    g.font = '12px "Courier Prime", monospace';
+    g.fillStyle = PAL.graphite;
+    for (let m = 60; m < T; m += 60) g.fillText(`${m / 60}m`, X(m) + 2, ch - 3);
+    const line = (key, color) => {
       g.beginPath();
       tl.forEach((p, i) => {
-        const x = pad + (p.t / T) * (w - pad * 2), y = 4 + (1 - p[key] / N) * (ch - 8);
-        if (i) g.lineTo(x, y); else g.moveTo(x, y);
+        const x = X(p.t),
+          y = 4 + (1 - p[key] / N) * (ch - 8);
+        if (i) g.lineTo(x, y);
+        else g.moveTo(x, y);
       });
-      g.strokeStyle = color; g.lineWidth = width; g.stroke();
+      g.strokeStyle = color;
+      g.lineWidth = 2;
+      g.stroke();
     };
-    line('civ', PAL.ink); line('sheltered', PAL.safe); line('z', PAL.infection);
+    line('civ', PAL.ink);
+    line('sheltered', PAL.safe);
+    line('z', PAL.infection);
     for (const e of this.sim.log) {
       if (e.level !== 'bad' && e.level !== 'warn') continue;
-      const x = pad + (e.t / T) * (w - pad * 2);
       g.fillStyle = e.level === 'bad' ? PAL.infection : PAL.graphite;
-      g.fillRect(x - 1, ch + 4, 2, 12);
+      g.fillRect(X(e.t) - 1, ch + 4, 2, 12);
     }
-    g.fillStyle = PAL.ink; g.fillRect(0, ch, w, 1.5);
-    const px = pad + (this.scrubT / T) * (w - pad * 2);
-    g.fillStyle = PAL.marker; g.fillRect(px - 2, 0, 4, hh);
-    g.fillStyle = PAL.ink; g.fillRect(px - 0.75, 0, 1.5, hh);
+    g.fillStyle = PAL.ink;
+    g.fillRect(0, ch, w, 1.5);
+    const px = X(this.scrubT);
+    g.fillStyle = PAL.marker;
+    g.fillRect(px - 2, 0, 4, hh);
+    g.fillStyle = PAL.ink;
+    g.fillRect(px - 0.75, 0, 1.5, hh);
   }
 
   frame(dt) {
     if (this.playing) {
       this.setT(this.scrubT + dt * 8);
-      if (this.scrubT >= this.sim.time) { this.playing = false; this.playBtn.innerHTML = symbolSVG('speedPlay'); }
+      if (this.scrubT >= this.sim.time) {
+        this.playing = false;
+        this.playBtn.innerHTML = symbolSVG('speedPlay');
+      }
     }
-    const snaps = this.sim.snapshots;
-    let snap = snaps[0];
-    for (const s of snaps) { if (s.t <= this.scrubT + 0.01) snap = s; else break; }
-    const bp = this.bp && { ...this.bp, text: `${t('res.broke')} · ${clock(this.bp.t)}` };
+    let snap = this.sim.snapshots[0];
+    for (const sn of this.sim.snapshots) {
+      if (sn.t <= this.scrubT + 0.01) snap = sn;
+      else break;
+    }
+    const bp = this.bp && Math.abs(this.scrubT - this.bp.t) < 30 ? { ...this.bp, text: `${t('res.broke')} · ${clock(this.bp.t)}` } : null;
     return {
       units: this.sim.units.map((u, i) => ({ ...u, alive: snap?.units ? snap.units[i] : u.alive })),
-      corridors: this.sim.corridors, holds: this.sim.holds,
-      replay: { snapshot: snap, infections: this.sim.infectionPoints, t: this.scrubT, breakPoint: bp && Math.abs(this.scrubT - bp.t) < 30 ? bp : null },
+      corridors: this.sim.corridors,
+      holds: this.sim.holds,
+      replay: { snapshot: snap, infections: this.sim.infectionPoints, t: this.scrubT, breakPoint: bp },
     };
   }
 
   key(e) {
-    if (e.key === 'r' || e.key === 'R') this.app.restartRun();
-    else if (e.key === 'p' || e.key === 'P') this.app.replan();
-    else if ((e.key === 'n' || e.key === 'N') && this.app.nextCityIndex(this.s) != null && this.sim.state === 'won') this.app.openCity(this.app.nextCityIndex(this.s));
-    else if (e.key === ' ') { e.preventDefault(); this.togglePlay(); }
-    else if (e.key === 'Escape') this.app.quitToFiles();
+    const k = e.key;
+    if (k === 'r' || k === 'R') this.app.restartRun();
+    else if (k === 'p' || k === 'P') this.app.replan();
+    else if ((k === 'n' || k === 'N') && this.sim.state === 'won' && this.app.nextCityIndex(this.session) != null)
+      this.app.openCity(this.app.nextCityIndex(this.session));
+    else if (k === ' ') {
+      e.preventDefault();
+      this.togglePlay();
+    } else if (k === 'Escape') this.app.quitToFiles();
   }
 }
-export { load };
