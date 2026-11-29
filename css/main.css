@@ -73,6 +73,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .btn.siren { background: var(--ink); color: var(--paper); padding-left: 12px; }
 .btn.siren::before { content: ''; width: 12px; height: 12px; background: var(--infection); flex: none; }
 .btn.siren:hover { color: var(--marker); }
+.btn.siren { position: relative; }
+.btn.siren.armed::after { content: attr(data-armed); position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); padding: 4px 8px; background: var(--marker); color: var(--ink); font: 700 var(--t12) var(--f-ui); white-space: nowrap; }
 .btn.danger { background: var(--paper); color: var(--infection); border-color: var(--infection); }
 .btn.ghost { border-color: transparent; background: transparent; }
 .btn.ghost:hover { border-color: var(--ink); }
@@ -225,10 +227,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .card.compact .more { display: inline-flex; }
 
 /* Event log: typed onto a strip of tractor-feed paper at the right edge. */
-.log { position: absolute; right: calc(var(--s3) + var(--safe-r)); bottom: calc(var(--tray-h) + var(--tray-x) + var(--s3) + var(--safe-b)); width: 340px; max-height: 40vh; background: var(--paper);
+.log { position: absolute; right: calc(var(--s3) + var(--safe-r)); bottom: calc(var(--tray-h) + var(--tray-x) + var(--s3) + var(--safe-b)); width: 340px; max-height: calc(7 * 18px + 2 * var(--s2)); background: var(--paper);
   border-left: 1.5px dashed var(--graphite); border-right: 1.5px dashed var(--graphite); padding: var(--s2) var(--s3); font: 400 var(--t12)/1.45 var(--f-mono); overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
 .log:empty { display: none; }
-.log p { margin: 0; padding: 1px 0; }
+.log p { margin: 0; padding: 0; line-height: 18px; }
 .log p .t { color: var(--graphite); margin-right: var(--s2); }
 .log p.bad { color: var(--infection); }
 .log p.good { color: var(--safe); }
@@ -340,6 +342,7 @@ textarea { padding: var(--s2) var(--s3); min-height: 70px; resize: vertical; fon
 .checklist li.done { color: var(--graphite); }
 .checklist li.done i::after { content: ''; position: absolute; left: 4px; top: 0; width: 5px; height: 10px; border: solid var(--safe); border-width: 0 2px 2px 0; transform: rotate(40deg); }
 .checklist li.next { font-weight: 700; }
+.checklist li.skipped { color: var(--graphite); text-decoration: line-through; }
 .checklist.small li:not(.next) { display: none; }
 .checklist.small p { display: none; }
 
@@ -375,9 +378,10 @@ textarea { padding: var(--s2) var(--s3); min-height: 70px; resize: vertical; fon
   .alloc .num { font-size: var(--t20); }
   .alloc .acts { flex-wrap: wrap; }
   .alloc .acts .btn { padding: 0 var(--s2); flex: 1; }
-  .log { left: calc(var(--s2) + var(--safe-l)); right: calc(var(--s2) + var(--safe-r)); width: auto; max-height: 58px; }
+  .log { left: calc(var(--s2) + var(--safe-l)); right: calc(var(--s2) + var(--safe-r)); width: auto; max-height: calc(3 * 18px + 2 * var(--s2)); }
+  body[data-phase="run"] .alloc .title > span:first-child, body[data-phase="run"] .alloc .num, body[data-phase="run"] .alloc .of, body[data-phase="run"] .threat .title { display: none; }
   .card { left: calc(var(--s2) + var(--safe-l)); right: calc(var(--s2) + var(--safe-r)); width: auto; }
-  #toasts { top: calc(132px + var(--safe-t)); width: calc(100vw - 20px); }
+  #toasts { top: auto; bottom: calc(var(--tray-h) + var(--tray-x) + var(--s3) + 3 * 18px + 2 * var(--s2) + var(--s2) + var(--safe-b)); width: calc(100vw - 20px); }
   .checklist { top: auto; bottom: calc(var(--tray-h) + var(--tray-x) + var(--s3) + var(--safe-b)); right: var(--s2); width: calc(100vw - 16px); transform: none; padding: var(--s2) var(--s3); }
   .checklist p, .checklist li:not(.next) { display: none; }
   .cover { width: auto; right: calc(var(--s3) + var(--safe-r)); left: calc(var(--s3) + var(--safe-l)); top: auto; bottom: calc(var(--s3) + var(--safe-b)); max-height: 70%; }
@@ -421,9 +425,10 @@ textarea { padding: var(--s2) var(--s3); min-height: 70px; resize: vertical; fon
   .alloc { top: calc(var(--s2) + var(--safe-t)); right: calc(var(--s2) + var(--safe-r)); min-width: 0; padding: var(--s1) var(--s2) var(--s2); }
   .alloc .num { font-size: var(--t20); }
   .alloc .speed button { min-height: 40px; min-width: 40px; }
-  .log { right: calc(var(--s2) + var(--safe-r)); bottom: calc(var(--s2) + var(--safe-b)); width: 280px; max-height: 44px; }
+  .log { right: calc(var(--s2) + var(--safe-r)); bottom: calc(var(--s2) + var(--safe-b)); width: 300px; max-height: calc(2 * 18px + 2 * var(--s2)); }
+  body[data-phase="run"] .alloc .title > span:first-child, body[data-phase="run"] .alloc .num, body[data-phase="run"] .alloc .of, body[data-phase="run"] .threat .title { display: none; }
   .card { bottom: calc(var(--s2) + var(--safe-b)); width: 300px; max-height: calc(100% - 140px); overflow: auto; }
-  #toasts { top: auto; bottom: calc(52px + var(--safe-b)); }
+  #toasts { top: auto; left: auto; transform: none; right: calc(var(--s2) + var(--safe-r)); bottom: calc(var(--s2) + 2 * 18px + 3 * var(--s2) + var(--safe-b)); width: 300px; }
   .checklist { top: auto; bottom: calc(var(--s2) + var(--safe-b)); right: calc(var(--s2) + var(--safe-r)); width: 270px; transform: none; padding: var(--s2) var(--s3); }
   .checklist p, .checklist li:not(.next) { display: none; }
   .cover { top: calc(var(--s2) + var(--safe-t)); bottom: calc(var(--s2) + var(--safe-b)); left: calc(var(--s2) + var(--safe-l)); width: min(380px, 46vw); }

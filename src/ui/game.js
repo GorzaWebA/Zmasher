@@ -1,7 +1,8 @@
 import { h, button, toast, dismiss, typeInto, ui, kbd } from './dom.js';
 import { symbolSVG } from '../render/symbols.js';
 import { t, fmt, clock, gridRef } from '../i18n/i18n.js';
-import { UNITS, ABILITIES, STEER, UNIT_ORDER, ABILITY_ORDER } from '../sim/defs.js';
+import { UNITS, ABILITIES, STEER, UNIT_ORDER, ABILITY_ORDER, HOT_ZONE } from '../sim/defs.js';
+import { streetNameAt } from '../sim/placement.js';
 import { SPEEDS } from '../game/session.js';
 import { audio } from '../audio/audio.js';
 import { distToSeg } from '../core/geom.js';
@@ -45,21 +46,48 @@ export class GameScreen {
       root.append(this.els.fps);
     }
     if (this.session.tutorial && this.session.phase === 'plan') this.buildChecklist(root);
+    document.body.dataset.phase = this.session.phase;
     const cam = this.app.renderer.cam;
     cam.insets = this.insets();
     cam.fit(30);
+    // A phone shows part of the sheet; open on the outbreak so the first thing in view is the problem.
+    const sites = this.session.outbreaks;
+    if (layoutMode() !== 'wide' && this.session.phase === 'plan' && sites.length)
+      cam.focus(sites.reduce((a, o) => a + o.x, 0) / sites.length, sites.reduce((a, o) => a + o.y, 0) / sites.length, cam.tzoom);
+    this.boardWatch = new ResizeObserver(() => {
+      cam.insets = this.insets();
+      this.placeChecklist();
+    });
+    for (const el of [this.els.alloc, this.els.threat, this.els.tray]) if (el) this.boardWatch.observe(el);
     this.refresh();
     if (this.session.coop && this.session.phase === 'plan') this.handover(0);
   }
 
+  // What the panels leave uncovered, measured rather than assumed. On a phone held sideways the boards sit over
+  // the top of the map, so fitting ignores them but framing a point keeps clear of them.
   insets() {
     const mode = layoutMode();
-    if (mode === 'portrait') return { top: 110, bottom: 76 + 58, left: 0, right: 0 };
-    if (mode === 'side') return { top: 0, bottom: 0, left: 104, right: 0 };
-    return { top: 20, bottom: 84, left: 0, right: 0 };
+    const rect = el => (el?.isConnected ? el.getBoundingClientRect() : null);
+    const tray = rect(this.els.tray),
+      boards = Math.max(rect(this.els.threat)?.bottom || 0, rect(this.els.alloc)?.bottom || 0);
+    if (mode === 'side') {
+      const left = tray ? tray.right : 104;
+      return { top: 0, bottom: 0, left, right: 0, focus: { top: boards, bottom: 0, left, right: 0 } };
+    }
+    const bottom = tray ? innerHeight - tray.top : 84;
+    if (mode === 'portrait') return { top: boards, bottom, left: 0, right: 0 };
+    return { top: 20, bottom, left: 0, right: 0, focus: { top: boards, bottom, left: 0, right: 0 } };
+  }
+
+  placeChecklist() {
+    const el = this.els.checklist;
+    if (!el || layoutMode() !== 'wide' || !this.els.alloc) return;
+    el.style.top = Math.round(this.els.alloc.getBoundingClientRect().bottom + 10) + 'px';
   }
 
   unmount() {
+    this.boardWatch?.disconnect();
+    delete document.body.dataset.phase;
     for (const k of ['threat', 'alloc', 'tray', 'log', 'card', 'ctx', 'fps', 'paused', 'checklist', 'tab', 'tabDim'])
       if (this.els[k]) dismiss(this.els[k]);
   }
@@ -310,6 +338,17 @@ export class GameScreen {
       : null;
   }
 
+  showSiteCard(o) {
+    const s = this.session;
+    const street = streetNameAt(s.map, s.grid, o.x, o.y) || gridRef(o.x, o.y);
+    this.card({
+      symbol: 'outbreak',
+      title: t('site.title'),
+      subtitle: `${street} (${gridRef(o.x, o.y)})`,
+      lead: t('site.lead', { n: o.count, street, r: HOT_ZONE }),
+    });
+  }
+
   showToolCard(id) {
     const s = this.session;
     const ab = ABILITIES[id];
@@ -470,6 +509,13 @@ export class GameScreen {
         this.tick('callin');
         this.setTool(null);
       }
+      return;
+    }
+    const site = s.phase === 'plan' && !tool ? s.outbreaks.find(o => Math.hypot(o.x - wx, o.y - wy) < HOT_ZONE) : null;
+    if (site) {
+      audio.ui('tick');
+      this.showSiteCard(site);
+      this.tick('site');
       return;
     }
     const u = this.unitAt(wx, wy);
@@ -711,7 +757,8 @@ export class GameScreen {
     this.fillTray();
     this.app.renderer.fx.clear();
     s.sim.event('siren', {}, null, null, 'info');
-    if (this.ticks) for (const step of ['site', 'shelter', 'wardens', 'block']) this.ticks.add(step);
+    document.body.dataset.phase = 'run';
+    if (this.ticks) this.skipped = new Set(['site', 'shelter', 'wardens', 'block'].filter(k => !this.ticks.has(k)));
     this.tick('siren');
     if (this.els.checklist) this.els.checklist.classList.add('small');
     this.refresh();
@@ -821,14 +868,15 @@ export class GameScreen {
     this.els.checkList = list;
     root.append(el);
     this.renderChecklist();
-    setTimeout(() => this.tick('site'), 2500);
   }
   renderChecklist() {
     if (!this.els.checkList) return;
-    const next = TUTORIAL.find(k => !this.ticks.has(k));
+    const next = TUTORIAL.find(k => !this.ticks.has(k) && !this.skipped?.has(k));
     this.els.checklist.querySelector('.count').textContent = `${this.ticks.size}/${TUTORIAL.length}`;
     this.els.checkList.replaceChildren(
-      ...TUTORIAL.map(k => h(`li${this.ticks.has(k) ? '.done' : ''}${k === next ? '.next' : ''}`, null, h('i'), t('tut.' + k))),
+      ...TUTORIAL.map(k =>
+        h(`li${this.ticks.has(k) ? '.done' : this.skipped?.has(k) ? '.skipped' : ''}${k === next ? '.next' : ''}`, null, h('i'), t('tut.' + k)),
+      ),
     );
     if (!next) {
       this.els.checkList.replaceChildren(h('li.next', null, h('i'), t('tut.done')));
@@ -858,9 +906,13 @@ export class GameScreen {
     const lines = this.els.log.querySelectorAll('p');
     lines.forEach((l, i) => l.classList.toggle('old', i < lines.length - 3));
     if (lines.length > 7) lines[0].remove();
+    // A strip is news for about 8 seconds of game time; after that the log has it and the strip would only mislead.
+    const sim = this.session.sim;
+    const stale = () => !sim || sim.time - e.t > 8;
+    const ms = 3200 / Math.max(1, this.session.speed || 1);
     if (['bridgeLost', 'gateBreached', 'shelterBreached', 'barricadeDown', 'unitLost', 'arrivals'].includes(e.key))
-      toast(msg, { level: 'bad', sub: e.x != null ? gridRef(e.x, e.y) : undefined, urgent: e.key === 'shelterBreached' });
-    else if (e.key === 'shelterFull') toast(msg, { level: 'good' });
+      toast(msg, { level: 'bad', sub: e.x != null ? gridRef(e.x, e.y) : undefined, urgent: e.key === 'shelterBreached', stale, ms: Math.max(1400, ms) });
+    else if (e.key === 'shelterFull') toast(msg, { level: 'good', stale, ms: Math.max(1400, ms) });
     if (e.key === 'shelterFull') audio.motif('full');
     if (e.key === 'shelterBreached') audio.motif('breach');
   }
@@ -933,25 +985,30 @@ export class GameScreen {
       this.refresh();
     }
     if (this.els.fps) this.els.fps.textContent = `${Math.round(this.app.fps)} fps · ${s.sim ? s.sim.n : s.ghosts.length / 2}`;
-    let preview = null;
+    let preview = null,
+      hoverName = null;
+    const note = this.note && performance.now() < this.note.until ? this.note : null;
     if (this.tool && UNITS[this.tool] && s.phase === 'plan' && !this.stamped) {
       const at =
         this.pending || (this.hover ? { x: this.hover.x, y: this.hover.y, snap: s.preview(this.tool, this.hover.x, this.hover.y) } : null);
-      if (at) {
+      const owned = at && !at.snap.ok && at.snap.reason === 'place.occupied' ? this.unitAt(at.x, at.y, 26) : null;
+      if (owned) hoverName = { x: owned.x, y: owned.y, text: owned.name || t('unit.' + owned.type), tone: 'ink' };
+      else if (at) {
         const snap = at.snap;
         const where = snap.street || gridRef(snap.x, snap.y);
         const text = snap.ok
           ? this.pending
-            ? `${t('place.placed', { unit: t('unit.' + this.tool), street: where })} ↵`
+            ? t('place.placed', { unit: t('unit.' + this.tool), street: where }) + (matchMedia('(pointer: coarse)').matches ? '' : ' ↵')
             : this.tool === 'shelter'
               ? t('place.shelterAt', { name: snap.name || where, cap: s.capacityOf({ type: 'shelter', cap: snap.cap }) })
               : where
-          : t(snap.reason);
+          : note
+            ? ''
+            : t(snap.reason);
         preview = { type: this.tool, snap, owner: s.officer, rangeMul: (s.mods.rangeMul?.[this.tool] || 1) * s.rules.rangeMul, text };
       }
     }
-    const note = this.note && performance.now() < this.note.until ? this.note : null;
-    const view = s.view({ alpha, preview, aim: this.aim, selectedId: this.selectedId, note });
+    const view = s.view({ alpha, preview, aim: this.aim, selectedId: this.selectedId, note: note || hoverName });
     if (this.drawPts && this.drawPts.length >= 4) view.corridors = [...view.corridors, { pts: this.drawPts }];
     return view;
   }
@@ -1091,7 +1148,15 @@ export class GameScreen {
     }
     if (k === 'Enter' && s.phase === 'plan') {
       if (this.pending?.snap.ok) return this.commitPlace(this.tool, this.pending.x, this.pending.y);
-      return this.go();
+      if (document.activeElement?.closest?.('button') && document.activeElement !== this.els.go) return;
+      // Enter arms the siren; a second Enter within two seconds sounds it. A click on the button is already deliberate.
+      if (this.armed && performance.now() - this.armed < 2000) return this.go();
+      this.armed = performance.now();
+      audio.ui('tick');
+      this.els.go?.classList.add('armed');
+      this.els.go?.setAttribute('data-armed', t('hud.sirenAgain'));
+      setTimeout(() => this.els.go?.classList.remove('armed'), 2000);
+      return;
     }
     if ((k === 'Delete' || k === 'Backspace') && this.selectedId && s.phase === 'plan') return this.removePlaced(this.selectedId);
     if (k === 'c' || k === 'C') return this.setTool(this.tool === 'corridor' ? null : 'corridor');

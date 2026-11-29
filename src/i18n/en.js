@@ -472,8 +472,11 @@ export default {
   'side.west': 'west',
 
   'tut.title': 'First night',
+  'hud.sirenAgain': 'Enter again to sound the siren',
+  'site.lead': '{n} cases on {street}. Nothing can be built within {r} m of them; build around it.',
+  'site.title': 'Outbreak',
   'tut.lead': 'Duty officer, your first night. Tick these off.',
-  'tut.site': 'Find the outbreak: the red rings.',
+  'tut.site': 'Tap the red rings to read the outbreak.',
   'tut.shelter': 'Put a Shelter on a building where people are standing.',
   'tut.wardens': "Put a Wardens' Post between the outbreak and the shelter.",
   'tut.block': 'Close a street with a Barricade or a Gate.',

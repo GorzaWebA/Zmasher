@@ -359,7 +359,7 @@ export class Renderer {
     if (view.aim) this.drawAim(view.aim);
     if (view.replay) this.drawReplay(view.replay);
     if (view.sketch) this.drawSketch(view.sketch);
-    if (view.note) this.label(view.note.text, view.note.x, view.note.y - this.px(22), PAL.infection, 14, 'ui');
+    if (view.note) this.label(view.note.text, view.note.x, view.note.y - this.px(22), view.note.tone === 'ink' ? PAL.ink : PAL.infection, 14, 'ui');
     if (sim && sim.rules.dark) {
       ctx.fillStyle = rgba(PAL.ink, TINT.light);
       ctx.fillRect(-M, -M, this.map.w + 2 * M, this.map.h + 2 * M);

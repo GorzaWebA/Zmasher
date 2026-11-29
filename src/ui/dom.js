@@ -71,29 +71,31 @@ export function button(label, onClick, { cls = '', key, title, disabled, sound =
   );
 }
 
-// Telegram strips: one at a time, newest wins, the rest wait their turn.
-const queue = [];
-let showing = null,
+// Telegram strips. The newest message takes the strip once the current one has been up long enough to read;
+// at most one waits behind it, and a message whose moment has passed (its stale() says so) is dropped, not shown late.
+const MIN_READ = 900;
+let waiting = null,
+  showing = null,
+  leaving = false,
   host = null;
-export function toast(text, { level = 'info', sub, ms = 3200, urgent = false } = {}) {
+export function toast(text, { level = 'info', sub, ms = 3200, urgent = false, stale } = {}) {
   host ||= document.getElementById('toasts');
-  const item = { text, level, sub, ms };
-  if (urgent && showing) {
-    queue.unshift(item);
-    hideStrip();
-  } else queue.push(item);
-  if (queue.length > 4) queue.splice(1, queue.length - 4);
-  if (!showing) nextStrip();
-}
-function nextStrip() {
-  const item = queue.shift();
-  if (!item) {
-    showing = null;
+  const item = { text, level, sub, ms, stale };
+  if (leaving) {
+    waiting = item;
     return;
   }
+  if (!showing) return showStrip(item);
+  waiting = item;
+  const shown = performance.now() - showing.at;
+  clearTimeout(showing.timer);
+  if (urgent || shown >= MIN_READ) hideStrip();
+  else showing.timer = setTimeout(hideStrip, MIN_READ - shown);
+}
+function showStrip(item) {
   const el = h(`div.strip.${item.level}`, { role: 'status' }, item.text, item.sub ? h('small', null, item.sub) : null);
   host.replaceChildren(el);
-  showing = { el, timer: setTimeout(hideStrip, item.ms) };
+  showing = { el, at: performance.now(), timer: setTimeout(hideStrip, item.ms) };
 }
 function hideStrip() {
   if (!showing) return;
@@ -101,13 +103,17 @@ function hideStrip() {
   const el = showing.el;
   el.classList.add('out');
   showing = null;
+  leaving = true;
   setTimeout(() => {
     el.remove();
-    nextStrip();
+    leaving = false;
+    const next = waiting;
+    waiting = null;
+    if (next && !next.stale?.()) showStrip(next);
   }, 200);
 }
 export function clearStrips() {
-  queue.length = 0;
+  waiting = null;
   if (showing) {
     clearTimeout(showing.timer);
     showing.el.remove();

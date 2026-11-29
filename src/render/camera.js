@@ -38,7 +38,7 @@ export class Camera {
       zh = (vh - margin) / (b.y1 - b.y0);
     // Phones fill the screen and let you pan; fitting a whole sheet there makes everything unreadable.
     const phone = Math.min(this.w, this.h) < 520;
-    const z = phone ? Math.min(Math.max(zw, zh), Math.min(zw, zh) * 1.8) : Math.min(zw, zh);
+    const z = phone ? Math.max(zw, zh) : Math.min(zw, zh);
     this.minZoom = Math.min(zw, zh) * 0.85;
     this.tzoom = z;
     this.tx = (b.x0 + b.x1) / 2 - (ins.left - ins.right) / 2 / z;
@@ -83,10 +83,12 @@ export class Camera {
       this.y = this.ty;
     }
   }
+  // Centres a point in the part of the screen the panels leave open.
   focus(x, y, zoom) {
-    this.tx = x;
-    this.ty = y;
     if (zoom) this.tzoom = zoom;
+    const f = this.insets.focus || this.insets;
+    this.tx = x - ((f.left || 0) - (f.right || 0)) / 2 / this.tzoom;
+    this.ty = y - ((f.top || 0) - (f.bottom || 0)) / 2 / this.tzoom;
     this.clampTarget();
   }
   update(dt) {

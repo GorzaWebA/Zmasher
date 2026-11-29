@@ -185,6 +185,7 @@ export class FilesScreen {
     this.select(this.index, true);
   }
   select(i, first = false) {
+    if (this.left) return;
     this.index = i;
     this.app.lastCity = i;
     [...this.list.querySelectorAll('.case')].forEach((b, k) => b.classList.toggle('on', k === i));
@@ -299,9 +300,17 @@ export class FilesScreen {
     dismiss(this.el);
     dismiss(this.brief);
   }
+  // Enter opens the selected file from the list or the page; on any other control it does that control's job.
   key(e) {
     if (e.key === 'Escape') this.app.toCover();
-    else if (e.key === 'Enter') this.app.openCity(this.index, { coop: this.coop, mutators: [...this.mutators] });
+    else if (e.key === 'Enter') {
+      const on = e.target;
+      if (on instanceof Element && on.closest('button, input, select, a') && !on.closest('.case')) return;
+      e.preventDefault();
+      if (this.left) return;
+      this.left = true;
+      this.app.openCity(this.index, { coop: this.coop, mutators: [...this.mutators] });
+    }
     else if (e.key === 'ArrowDown' && this.index < CITIES.length - 1 && this.unlocked(this.index + 1)) this.select(this.index + 1);
     else if (e.key === 'ArrowUp' && this.index > 0) this.select(this.index - 1);
   }
