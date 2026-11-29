@@ -135,7 +135,18 @@ One naming language for the county: English and Norse place-name roots, English 
 ## 11. Layout
 
 - Spacing: 4, 6, 10, 16, 26, 42px.
-- The title is a contents page on the left with the live plan beside it. The HUD is dense on the left (the threat) and sparse on the right (the allocation). The tray is bottom-anchored and left-weighted.
+- The title is a contents page on the left with the live plan beside it. The campaign leads with the next file and a box per town; the other sections are a small index below. Settings and Records are pages that turn over it, not modals. The HUD is dense on the left (the threat) and sparse on the right (the allocation). The tray is bottom-anchored and left-weighted.
 - Phones in portrait: full-bleed plan, a two-row tray with the siren or speed controls in reach of the thumb, compact index cards, a horizontal case list.
 - Phones on their side: the tray runs down the left edge with names, the HUD keeps its tally, speed sits in the allocation board.
 - Minimum touch target 44 by 44px. No hover-only information: every card opens on tap or long press.
+
+## 12. Review notes we didn't take
+
+Every critique round goes into `notes/`. Most notes were acted on; these weren't, and this is why.
+
+- **Hold-to-sound siren.** Enter now arms the siren and a second Enter sounds it, because Enter is easy to hit by accident. A click or tap on the button is already a deliberate act, and hiding the most important button behind a timer would make the first night worse.
+- **Order the campaign by measured difficulty.** The order follows the county and adds one idea per town: a river, a meander, a railway, docks, a hill, then all of it. Scripted win rates measure the scripts. Lisby-on-Wend is hard for them because its meander rewards gates, which the planners barely use.
+- **Fewer sections on the title.** All six stay: each is a thing people come back for. The fix was hierarchy, not removal.
+- **Round numbers, if playtests produced them.** Prices stay in fives because the price list is in fives, and allocations are sums of prices. Each number's reason is in `notes/tuning.md`; none of them pretend to be tuned to the unit.
+- **Drop languages nobody can check.** Polish and German stay, written to the same rules as the English. The screenshot pass includes German, the longest of the three, so overflow shows up.
+

@@ -161,10 +161,50 @@ async function run(browserType, vp, opts = {}) {
   if (errors.length) problems.push(`${browserType.name()} ${vp.name} console: ${[...new Set(errors)].slice(0, 6).join(' | ')}`);
 }
 
+// German is the longest of the three languages, so a short pass in it catches overflow the English hides.
+async function runGerman(vp) {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({
+    viewport: vp.viewport,
+    deviceScaleFactor: vp.deviceScaleFactor,
+    isMobile: vp.isMobile,
+    hasTouch: vp.hasTouch,
+  });
+  await ctx.addInitScript(() => {
+    if (!localStorage.getItem('zmasher.binder.v1')) localStorage.setItem('zmasher.binder.v1', JSON.stringify({ settings: { lang: 'de' } }));
+  });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  await page.goto(base);
+  await page.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 15000 });
+  await page.waitForTimeout(1500);
+  const de = { ...vp, name: 'de-' + vp.name };
+  await shoot(page, de, '01-title');
+  await page.evaluate(() => window.zmasher.openFiles({ coop: false }));
+  await page.waitForTimeout(900);
+  await shoot(page, de, '02-city-select');
+  await page.evaluate(() => window.zmasher.openCity(1));
+  await page.waitForTimeout(700);
+  await page.evaluate(() => window.zmasher.debugPlan('balanced', 1));
+  await shoot(page, de, '03-planning');
+  await page.evaluate(() => window.zmasher.screen.go());
+  await page.evaluate(() => window.zmasher.debugAdvance(60));
+  await page.waitForTimeout(1200);
+  await shoot(page, de, '05-outbreak');
+  await page.evaluate(() => window.zmasher.openSettings());
+  await shoot(page, de, '11-settings');
+  await ctx.close();
+  await browser.close();
+  if (errors.length) problems.push(`german ${vp.name} console: ${[...new Set(errors)].join(' | ')}`);
+}
+
 const which = process.argv[4];
 for (const vp of VIEWPORTS)
   if (!which || which === vp.name) await run(chromium, vp, { sequence: vp.name === 'desktop', video: vp.name === 'desktop' });
 if (!which) {
+  for (const vp of VIEWPORTS.slice(0, 2)) await runGerman(vp);
   await run(
     webkit,
     { name: 'webkit-phone', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
