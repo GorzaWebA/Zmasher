@@ -207,13 +207,7 @@ export class Sim {
     }
     this.rebuildPassability();
     this.recordSample();
-    this.event(
-      'outbreak',
-      { sites: this.outbreaks.length, cases: initialZ, street: this.outbreaks[0]?.street || '' },
-      this.outbreaks[0]?.x,
-      this.outbreaks[0]?.y,
-      'bad',
-    );
+    for (const o of this.outbreaks) this.event('outbreak', { cases: o.count, street: o.street || '' }, o.x, o.y, 'bad');
   }
 
   makeCase(i, type) {

@@ -1,6 +1,6 @@
 import { h, button, toast, dismiss, typeInto, ui, kbd } from './dom.js';
 import { symbolSVG } from '../render/symbols.js';
-import { t, fmt, clock, gridRef } from '../i18n/i18n.js';
+import { t, has, fmt, clock, gridRef } from '../i18n/i18n.js';
 import { UNITS, ABILITIES, STEER, UNIT_ORDER, ABILITY_ORDER, HOT_ZONE } from '../sim/defs.js';
 import { streetNameAt } from '../sim/placement.js';
 import { SPEEDS } from '../game/session.js';
@@ -920,19 +920,24 @@ export class GameScreen {
     if (params.unit) params.unit = t('unit.' + params.unit);
     if ('street' in params && !params.street) params.street = e.x != null ? t('misc.square', { ref: gridRef(e.x, e.y) }) : t('misc.thatStreet');
     const msg = t('ev.' + e.key, params);
-    this.els.log.append(p);
+    // The log keeps whole entries: measure the full line, drop the oldest entries until it fits, then type it.
+    const log = this.els.log;
+    text.textContent = msg;
+    log.append(p);
+    while (log.children.length > 1 && log.scrollHeight > log.clientHeight + 1) log.firstElementChild.remove();
     typeInto(text, msg, { reduced: this.app.reduced });
     audio.typebar(0.5);
-    const lines = this.els.log.querySelectorAll('p');
+    const lines = log.querySelectorAll('p');
     lines.forEach((l, i) => l.classList.toggle('old', i < lines.length - 3));
-    if (lines.length > 7) lines[0].remove();
     // A strip is news for about 8 seconds of game time; after that the log has it and the strip would only mislead.
     const sim = this.session.sim;
     const stale = () => !sim || sim.time - e.t > 8;
     const ms = 3200 / Math.max(1, this.session.speed || 1);
+    // The strip is the headline; the full sentence is in the log underneath.
+    const head = has('tg.' + e.key) ? t('tg.' + e.key, params) : msg;
     if (['bridgeLost', 'gateBreached', 'shelterBreached', 'barricadeDown', 'unitLost', 'arrivals'].includes(e.key))
-      toast(msg, { level: 'bad', sub: e.x != null ? gridRef(e.x, e.y) : undefined, urgent: e.key === 'shelterBreached', stale, ms: Math.max(1400, ms) });
-    else if (e.key === 'shelterFull') toast(msg, { level: 'good', stale, ms: Math.max(1400, ms) });
+      toast(head, { level: 'bad', sub: e.x != null ? gridRef(e.x, e.y) : undefined, urgent: e.key === 'shelterBreached', stale, ms: Math.max(1400, ms) });
+    else if (e.key === 'shelterFull') toast(head, { level: 'good', stale, ms: Math.max(1400, ms) });
     if (e.key === 'shelterFull') audio.motif('full');
     if (e.key === 'shelterBreached') audio.motif('breach');
   }

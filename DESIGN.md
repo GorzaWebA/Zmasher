@@ -54,7 +54,7 @@ Numbers use a thin space for thousands (`4 260`), digits always, and survival is
 
 Every symbol is drawn in code (`src/render/symbols.js`); the same path data renders to the canvas and to inline SVG.
 
-- **View**: top-down, like the plan.
+- **View**: the map is top-down; the symbols are a pictogram sheet printed on it. Each is drawn in the view that makes the thing recognisable at 16px: crewed weapons and vehicles in profile, aircraft from below, a canopy from the side. Mixing views is deliberate, as it is on civil-defence and road-sign pictograms; one consistent view would make the helicopter and the armoured car unreadable.
 - **Grid**: 24 units tall.
 - **Frames**: square for a fixed structure, wide 3:2 for a crew, wide with cut corners for a call-in (it comes from outside the plan, like a cut-out pasted on). The second officer's symbols add an inner frame.
 - **Stroke**: 2 units, square caps, mitre joins.
@@ -89,7 +89,7 @@ Section numbers come from the contents page only (§1 Campaign, §2 Any city, §
 - The log types at 60 characters a second.
 - Placing stamps the symbol with 4 ink specks and a 1.5px camera kick.
 - Shake only for explosions and bridge collapse, scaled by size and distance, at most 7px. 70ms hit-stop on bridge collapse and breaches.
-- Explosions throw ink specks and leave a ragged stipple scorch for 6 seconds. Gas hatches only the street cells it covers and drifts. A bomber run is drawn as a ruled line with a tick per bomb.
+- Explosions throw ink specks and leave a lopsided ink blot for 6 seconds, leaning a different way each time. Gas hatches only the street cells it covers and drifts. A bomber run is drawn as a ruled line with a tick per bomb.
 - Reduced motion: no shake, no hit-stop, no typing, 120ms fades.
 
 ## 7. Sound
@@ -104,7 +104,11 @@ Buses: effects 0 dB, interface -8 dB, music -15 dB. Explosions duck the music. A
 
 Short declarative sentences, said the way a duty officer would say them: contractions are fine, the radio talks like people on a radio. No exclamation marks, British spelling, no em dashes, at most one line per screen that's trying to be memorable.
 
-Numbers: digits in tables, stats, times and measurements; words for one to nine in prose ("three sides", "two railway lines"); never a numeral at the start of a sentence. No list of exactly three when two or four is the truth.
+Numbers: digits in tables, stats, times and measurements; words for one to nine in prose ("three sides", "two railway lines"); never a numeral at the start of a sentence, which is why a shelter on an ordinary street is "the shelter at 27 St Guthlac's Walk". German follows the same rule with its own number words. Polish keeps digits and puts the figure after a colon ("Mosty: 3"), because Polish number words change with case and a generated sentence would get them wrong. No list of exactly three when two or four is the truth.
+
+Instructions say "tap" on touch screens and "click" with a mouse; each such line has a `.mouse` twin.
+
+The telegram strip carries a headline ("ASHTHORPE ROAD FULL"); the full sentence goes in the log, which drops whole entries, never half of one.
 
 Separators are commas, colons or a new line. No middle dots: in Overpass they sit off-centre.
 

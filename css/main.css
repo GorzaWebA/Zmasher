@@ -347,7 +347,7 @@ textarea { padding: var(--s2) var(--s3); min-height: 70px; resize: vertical; fon
 .upg .owned { font: 700 var(--t14) var(--f-mono); color: var(--safe); }
 
 /* First-night checklist: an index card pinned beside the plan. */
-.checklist { position: absolute; right: calc(var(--s3) + var(--safe-r)); top: calc(130px + var(--safe-t)); width: 290px; background: var(--paper); border: 1.5px solid var(--ink); border-top: 3px solid var(--ink); padding: var(--s3); transform: rotate(.6deg); animation: tipIn var(--t-panel) var(--in) both; }
+.checklist { position: absolute; right: calc(var(--s3) + var(--safe-r)); top: calc(var(--s5) + var(--safe-t)); width: 290px; background: var(--paper); border: 1.5px solid var(--ink); border-top: 3px solid var(--ink); padding: var(--s3); transform: rotate(.6deg); animation: tipIn var(--t-panel) var(--in) both; }
 .checklist h3 { margin: 0 0 var(--s1); font: 700 var(--t16) var(--f-ui); display: flex; justify-content: space-between; }
 .checklist h3 .count { font: 400 var(--t14) var(--f-mono); color: var(--graphite); }
 .checklist p { margin: 0 0 var(--s2); font-size: var(--t14); color: var(--graphite); }

@@ -112,7 +112,7 @@ export class Effects {
   }
 
   // Scorches are lopsided ink blots, drawn under people; everything else goes over them. Each blot is shaped
-  // from its own position, so a bomber run leaves a row of different marks, heavier on the side the blast threw.
+  // from its own position, so a bomber run leaves a row of different marks, each leaning its own way.
   drawUnder(ctx) {
     const blots = new Path2D(),
       specks = new Path2D();

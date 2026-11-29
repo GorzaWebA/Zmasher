@@ -14,7 +14,11 @@ export function getLang() {
   return lang;
 }
 
+// Instructions that say "tap" have a ".mouse" twin that says "click"; a mouse gets the twin.
+const mouse = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: fine)').matches;
+
 export function t(key, params) {
+  if (mouse() && en[key + '.mouse']) key += '.mouse';
   let s = DICTS[lang][key] ?? en[key];
   if (s == null) return key;
   if (params) s = s.replace(/\{(\w+)\}/g, (m, k) => (params[k] != null ? (typeof params[k] === 'number' ? fmt(params[k]) : params[k]) : m));
