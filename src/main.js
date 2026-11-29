@@ -192,7 +192,8 @@ class App {
     const style = new Rng(seed).pick(['river', 'port', 'hill', 'junction']);
     const { map, grid } = this.city({ seed, style, w: 1150, h: 800 });
     const mission = missionForMap(map, { seed, sites: 3, casesPerSite: 9, failBelow: 0.2, abilities: { lowpass: 1, blanket: 1, drop: 1 } });
-    const plan = autoPlan(map, grid, mission, pickOutbreaks(map, grid, mission), ['balanced', 'turtle', 'sensible'][this.attractN % 3], this.attractN);
+    // The demo uses the street-closing planner, so the cover shows gates, barricades, mines and a corridor at work.
+    const plan = autoPlan(map, grid, mission, pickOutbreaks(map, grid, mission), 'closer', this.attractN);
     this.attract = new Sim({ map, grid, mission, plan });
     this.attractAcc = 0;
     this.showMap(map, grid);
@@ -234,7 +235,7 @@ class App {
     this.fitTo({
       wide: { left: Math.min(400, innerWidth * 0.38) + 26, right: Math.min(440, innerWidth * 0.44) + 26 },
       portrait: { top: 96, bottom: innerHeight * 0.52 },
-      side: { left: Math.min(330, innerWidth * 0.4), right: Math.min(410, innerWidth * 0.48) },
+      side: { left: Math.min(420, innerWidth * 0.5) + 16, right: 0 },
     });
   }
 

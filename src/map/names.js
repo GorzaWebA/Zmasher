@@ -74,6 +74,21 @@ const TRADES = [
   'Vintner',
   'Baker',
   'Smith',
+  'Thatcher',
+  'Tiler',
+  'Carter',
+  'Fuller',
+  'Wheeler',
+  'Joiner',
+  'Draper',
+  'Mercer',
+  'Hosier',
+  'Collier',
+  'Sawyer',
+  'Bowyer',
+  'Lorimer',
+  'Skinner',
+  'Pewterer',
 ];
 const SAINTS = [
   'St Ida',
@@ -88,6 +103,16 @@ const SAINTS = [
   'St Clement',
   'St Bride',
   'St Botolph',
+  'St Werburgh',
+  'St Cuthbert',
+  'St Edmund',
+  'St Alban',
+  'St Hilda',
+  'St Aidan',
+  'St Chad',
+  'St Frideswide',
+  'St Swithun',
+  'St Etheldreda',
 ];
 const THINGS = [
   'Weir',
@@ -128,6 +153,26 @@ const THINGS = [
   'Ropewalk',
   'Cattle',
   'Glebe',
+  'Tithe',
+  'Saltings',
+  'Maltings',
+  'Tenter',
+  'Pinfold',
+  'Conduit',
+  'Butts',
+  'Chantry',
+  'Friary',
+  'Sheepwash',
+  'Withy',
+  'Alder',
+  'Osier',
+  'Turnpike',
+  'Wharf',
+  'Bargate',
+  'Postern',
+  'Barbican',
+  'Hayward',
+  'Lime',
 ];
 const MINOR_TYPES = ['Street', 'Lane', 'Row', 'Walk', 'Close', 'Yard', 'Steps', 'Terrace', 'Alley', 'Passage', 'Court'];
 const MAIN_TYPES = ['Street', 'Road', 'Parade', 'Way', 'Hill', 'Avenue'];
@@ -185,6 +230,7 @@ export class StreetNamer {
   constructor(seed, river) {
     this.rng = new Rng('streets:' + seed);
     this.used = new Set();
+    this.roots = new Set();
     this.river = river || this.rng.pick(RIVERS);
   }
   unique(make) {
@@ -218,12 +264,23 @@ export class StreetNamer {
         r.pick([this.river + ' Embankment', this.river + ' Wharf', r.pick(THINGS) + ' Quay', r.pick(TRADES) + "s' Quay"]),
       );
     const types = kind === 'main' ? MAIN_TYPES : MINOR_TYPES;
+    // One root per town where possible: a town has one Miller Lane, not Miller Lane, Row and Parade.
+    const fresh = list => {
+      for (let i = 0; i < 12; i++) {
+        const w = r.pick(list);
+        if (!this.roots.has(w)) {
+          this.roots.add(w);
+          return w;
+        }
+      }
+      return r.pick(list);
+    };
     return this.unique(() => {
       const roll = r.next();
-      if (roll < 0.34) return r.pick(TRADES) + ' ' + r.pick(types);
-      if (roll < 0.52) return this.possessive(r.pick(SAINTS)) + ' ' + r.pick(types);
-      if (roll < 0.62 && kind !== 'main') return r.pick(TRADES) + "s' " + r.pick(['Row', 'Yard', 'Walk']);
-      return r.pick(THINGS) + ' ' + r.pick(types);
+      if (roll < 0.34) return fresh(TRADES) + ' ' + r.pick(types);
+      if (roll < 0.52) return this.possessive(fresh(SAINTS)) + ' ' + r.pick(types);
+      if (roll < 0.62 && kind !== 'main') return fresh(TRADES) + "s' " + r.pick(['Row', 'Yard', 'Walk']);
+      return fresh(THINGS) + ' ' + r.pick(types);
     });
   }
   bridge() {

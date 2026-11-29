@@ -50,10 +50,10 @@ export class GameScreen {
     const cam = this.app.renderer.cam;
     cam.insets = this.insets();
     cam.fit(30);
-    // A phone shows part of the sheet; open on the outbreak so the first thing in view is the problem.
-    const sites = this.session.outbreaks;
-    if (layoutMode() !== 'wide' && this.session.phase === 'plan' && sites.length)
-      cam.focus(sites.reduce((a, o) => a + o.x, 0) / sites.length, sites.reduce((a, o) => a + o.y, 0) / sites.length, cam.tzoom);
+    // A phone shows part of the sheet. Open on the problem: the outbreak, and the plan's units once there are any.
+    const pts = [...this.session.outbreaks, ...this.session.placements.filter(p => UNITS[p.type])];
+    if (layoutMode() !== 'wide' && this.session.phase === 'plan' && pts.length)
+      cam.focus(pts.reduce((a, o) => a + o.x, 0) / pts.length, pts.reduce((a, o) => a + o.y, 0) / pts.length, cam.tzoom);
     this.boardWatch = new ResizeObserver(() => {
       cam.insets = this.insets();
       this.placeChecklist();
@@ -75,7 +75,8 @@ export class GameScreen {
       return { top: 0, bottom: 0, left, right: 0, focus: { top: boards, bottom: 0, left, right: 0 } };
     }
     const bottom = tray ? innerHeight - tray.top : 84;
-    if (mode === 'portrait') return { top: boards, bottom, left: 0, right: 0 };
+    // In portrait the sheet runs under the boards so no desk shows between them; framing still avoids them.
+    if (mode === 'portrait') return { top: 0, bottom, left: 0, right: 0, focus: { top: boards, bottom, left: 0, right: 0 } };
     return { top: 20, bottom, left: 0, right: 0, focus: { top: boards, bottom, left: 0, right: 0 } };
   }
 

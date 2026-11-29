@@ -306,7 +306,7 @@ export class FilesScreen {
       cls: 'brief',
       sec: `${this.coop ? '§3' : '§1'}.${this.index + 1}`,
       title: `${t('files.brief')}: ${city.name}`,
-      body: [primary, typed, facts, ...rules],
+      body: [typed, facts, ...rules, primary],
     });
     if (this.brief) this.brief.replaceWith(el);
     else ui().append(el);
