@@ -119,7 +119,8 @@ One naming language for the county: English and Norse place-name roots, English 
 - **Shelters hold what their building holds**: 58 to 160 people depending on the block, more for a church or hall.
 - **Crowd rule**: alerted people head for the nearest shelter with room, by the route with fewest cases on it. With nowhere to go they run only from cases they can see, and otherwise mill about. Cases are drawn to people first, then to occupied shelters and armed posts, so guns pull stragglers in.
 - **Arrivals**: more cases walk in along a named road at a stated time, from away from the outbreak. The city isn't contained until they have arrived and been put down.
-- **Each city loses at its own line** (42% in Tarnholm down to 30% in Greater Wendmouth). Wins are bimodal (a plan that holds keeps 96% or more), so each city's Adequate and Commended thresholds sit at the 35th and 80th percentile of winning balance runs.
+- **Each city loses at its own line** (42% in Tarnholm down to 30% in Greater Wendmouth).
+- **One standard for the county**: Adequate keeps 98 in 100 alive; Commended keeps 99 in 100 with a third of the town under a roof. The report says what was short. Score counts the living and, on top, the sheltered. Reasons for every number are in `notes/tuning.md`.
 - **Rule changes** open per city once it has been contained. **Requisition** appears once there is a point to spend.
 - **First night**: Tarnholm carries a checklist until it is contained once.
 

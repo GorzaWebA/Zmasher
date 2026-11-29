@@ -1053,7 +1053,7 @@ export class GameScreen {
           el._sig = sig;
           el._cost.replaceChildren(...Array.from({ length: total }, (_, k) => h(`i${k < a.charges ? '.on' : ''}`)));
         }
-        el._dial.style.transform = `scaleY(${a.cd > 0 && a.charges > 0 ? a.cd / ABILITIES[id].cooldown : 0})`;
+        el._dial.style.transform = `scaleY(${a.cd > 0 && a.charges > 0 ? Math.min(1, a.cd / ABILITIES[id].cooldown) : 0})`;
         el.classList.toggle('broke', a.charges <= 0);
       }
     }

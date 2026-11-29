@@ -10,7 +10,8 @@ import { pickOutbreaks } from '../src/sim/mission.js';
 import { CITIES, missionFor, bandFor } from '../src/game/campaign.js';
 import { autoPlan, autoCallIns } from '../src/game/autoplan.js';
 
-const STRATS = ['none', 'random', 'turtle', 'sensible', 'balanced'];
+// none builds nothing and calls nothing; callins builds nothing but uses every call-in. Both should lose.
+const STRATS = ['none', 'callins', 'random', 'turtle', 'sensible', 'balanced'];
 
 function play(cityId, strategy, variant) {
   const city = CITIES.find(c => c.id === cityId);
@@ -18,7 +19,7 @@ function play(cityId, strategy, variant) {
   const grid = buildGrid(map);
   const mission = { ...missionFor(city), variant };
   const outbreaks = pickOutbreaks(map, grid, mission);
-  const plan = autoPlan(map, grid, mission, outbreaks, strategy, variant);
+  const plan = autoPlan(map, grid, mission, outbreaks, strategy === 'callins' ? 'none' : strategy, variant);
   const sim = new Sim({ map, grid, mission, plan });
   const t0 = performance.now();
   while (sim.state === 'running') {
@@ -30,7 +31,8 @@ function play(cityId, strategy, variant) {
     won: r.state === 'won',
     rate: r.rate,
     time: r.time,
-    band: bandFor(r, mission),
+    band: bandFor(r),
+    roofed: r.sheltered / r.population,
     reason: r.reason,
     spent: r.stats.spent[0],
     units: sim.units.length,
@@ -88,17 +90,9 @@ if (!isMainThread) {
         `${c.name.padEnd(18)} ${s.padEnd(10)} ${String(rs.length).padStart(4)}  ${String(won).padStart(3)}   ${(avg * 100).toFixed(1).padStart(6)}%    ${bands.padEnd(12)}  ${time.toFixed(0).padStart(6)}s  ${ms.toFixed(2)}`,
       );
     }
-    // Rating thresholds come from the wins: Adequate at the 35th percentile, Commended at the 80th.
-    const wins = results
-      .filter(r => r.city === c.id && r.won)
-      .map(r => r.rate)
-      .sort((a, b) => a - b);
-    if (wins.length) {
-      const q = p => wins[Math.min(wins.length - 1, Math.floor(p * wins.length))];
-      lines.push(
-        `  winning survival: ${wins.map(w => (w * 100).toFixed(1)).join(', ')}  -> suggested bands ${(q(0.35) * 100).toFixed(0)}% / ${(q(0.8) * 100).toFixed(0)}%`,
-      );
-    }
+    const wins = results.filter(r => r.city === c.id && r.won).sort((a, b) => a.rate - b.rate);
+    if (wins.length)
+      lines.push(`  wins, alive/roofed: ${wins.map(w => `${(w.rate * 100).toFixed(1)}/${(w.roofed * 100).toFixed(0)}`).join(', ')}`);
     lines.push('');
   }
   lines.push(`Wall time ${((Date.now() - t0) / 1000).toFixed(0)} s.`);

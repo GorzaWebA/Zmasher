@@ -51,10 +51,11 @@ export function save() {
 }
 export const canStore = () => storageOk;
 
+// A campaign town is worth its best rating in points. Typed, real-street and drawn towns earn records, not points.
 export function points() {
   const d = load();
   let earned = 0;
-  for (const p of Object.values(d.progress)) earned += p.band || 0;
+  for (const [key, p] of Object.entries(d.progress)) if (!key.includes(':')) earned += p.band || 0;
   return earned - d.spentPoints;
 }
 

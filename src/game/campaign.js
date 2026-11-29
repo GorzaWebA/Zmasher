@@ -1,7 +1,5 @@
-// The county: six cities. Each has one thing that makes it play differently, and its numbers come from
-// tools/balance.mjs runs (notes/balance.txt). Wins turn out bimodal: a plan that holds keeps 96% or more,
-// one that breaks cascades into a loss. So the Adequate and Commended bands sit at the 35th and 80th
-// percentile of winning runs, which is where a few losses and a clean plan actually separate.
+// The county: six cities. Each has one thing that makes it play differently. Why each number is what it is
+// lives in notes/tuning.md; tools/balance.mjs checks that doing nothing loses and a plan can win.
 export const CITIES = [
   {
     id: 'tarnholm',
@@ -16,15 +14,15 @@ export const CITIES = [
     },
     population: 520,
     sites: 1,
-    casesPerSite: 8,
+    casesPerSite: 12,
     mix: {},
     budget: 1945,
     timeLimit: 300,
     failBelow: 0.42,
     arrivals: [{ t: 95, count: 7 }],
-    bands: [0.985, 0.995],
     units: ['shelter', 'wardens', 'longwatch', 'barricade', 'gate'],
     abilities: { lowpass: 1, drop: 2 },
+    abilityReady: { drop: 80 },
   },
   {
     id: 'lisby',
@@ -38,7 +36,6 @@ export const CITIES = [
     timeLimit: 360,
     failBelow: 0.38,
     arrivals: [{ t: 110, count: 8 }],
-    bands: [0.985, 0.995],
     units: ['shelter', 'wardens', 'longwatch', 'hotbox', 'barricade', 'gate', 'mines', 'charge'],
     abilities: { lowpass: 1, drop: 2, blanket: 1 },
   },
@@ -54,7 +51,6 @@ export const CITIES = [
     timeLimit: 450,
     failBelow: 0.36,
     arrivals: [{ t: 140, count: 9 }],
-    bands: [0.975, 0.995],
     units: ['shelter', 'wardens', 'longwatch', 'hotbox', 'mortar', 'barricade', 'gate', 'mines', 'charge'],
     abilities: { lowpass: 1, drop: 2, blanket: 1, rotor: 1 },
   },
@@ -73,7 +69,6 @@ export const CITIES = [
       { t: 150, count: 9 },
       { t: 290, count: 11 },
     ],
-    bands: [0.965, 0.985],
     units: null,
     abilities: { lowpass: 1, drop: 3, blanket: 1, rotor: 2, lance: 1 },
   },
@@ -92,7 +87,6 @@ export const CITIES = [
       { t: 160, count: 10 },
       { t: 320, count: 12 },
     ],
-    bands: [0.96, 0.985],
     units: null,
     abilities: { lowpass: 1, drop: 3, blanket: 1, rotor: 2, lance: 1, tincan: 1 },
   },
@@ -111,7 +105,6 @@ export const CITIES = [
       { t: 170, count: 11 },
       { t: 330, count: 14 },
     ],
-    bands: [0.96, 0.985],
     units: null,
     abilities: { lowpass: 2, drop: 3, blanket: 2, rotor: 2, lance: 1, tincan: 2 },
   },
@@ -133,9 +126,9 @@ export function makeMission(def) {
     budget: def.budget,
     timeLimit: def.timeLimit ?? 420,
     failBelow: def.failBelow ?? 0.35,
-    bands: def.bands || [0.97, 0.99],
     units: def.units || ALL_UNITS,
     abilities: { ...(def.abilities || OPEN_ABILITIES) },
+    abilityReady: { ...(def.abilityReady || {}) },
     players: def.players || 1,
     outbreaks: def.outbreaks,
     arrivals: (def.arrivals || []).map(a => ({ ...a })),
@@ -161,11 +154,14 @@ export function missionFor(city, { coop = false } = {}) {
   return makeMission({ ...city, seed: city.id, players: coop ? 2 : 1 });
 }
 
-// Ratings: 0 lost, 1 contained, 2 adequate, 3 commended.
-export function bandFor(result, mission) {
+// The county's standard, the same in every town: Adequate keeps 98 in 100 alive; Commended keeps 99 in 100
+// with at least a third of the town under a roof by the end. Contained alone is a pass.
+export const STANDARD = { adequate: 0.98, commended: 0.99, roofed: 1 / 3 };
+
+export function bandFor(result) {
   if (!result || result.state !== 'won') return 0;
-  const [b2, b3] = mission.bands || [0.75, 0.88];
-  return result.rate >= b3 ? 3 : result.rate >= b2 ? 2 : 1;
+  if (result.rate >= STANDARD.commended && result.sheltered >= result.population * STANDARD.roofed) return 3;
+  return result.rate >= STANDARD.adequate ? 2 : 1;
 }
 
 // Upgrade sizes were picked so each one changes a balance run by a few points, not a landslide.

@@ -74,4 +74,4 @@ export const ROOF_BASH = 0.5;
 // Nothing may be placed this close to an outbreak site; otherwise the opening second decides everything.
 export const HOT_ZONE = 46;
 
-export const SCORE = { perSurvivor: 10, perOwnFire: 15, perUnspent: 0.2 };
+export const SCORE = { perSurvivor: 10, perSheltered: 4, perOwnFire: 15, perUnspent: 0.2 };

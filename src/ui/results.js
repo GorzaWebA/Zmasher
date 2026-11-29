@@ -2,7 +2,7 @@ import { h, button, dismiss, bandMarks, ui, pct } from './dom.js';
 import { t, fmt, clock, gridRef } from '../i18n/i18n.js';
 import { PAL } from '../render/palette.js';
 import { audio } from '../audio/audio.js';
-import { bandFor } from '../game/campaign.js';
+import { bandFor, STANDARD } from '../game/campaign.js';
 import { recordResult } from '../game/save.js';
 import { evaluate } from '../game/achievements.js';
 import { symbolSVG } from '../render/symbols.js';
@@ -21,7 +21,7 @@ export class ResultsScreen {
     const s = this.session,
       sim = this.sim,
       r = sim.result;
-    const band = bandFor(r, s.mission);
+    const band = bandFor(r);
     const rec = s.key
       ? recordResult(s.key, r, band, { mutators: s.mutators, coop: s.coop })
       : { pointsGained: 0, newBest: false, prevBest: 0 };
@@ -36,7 +36,7 @@ export class ResultsScreen {
     const boxes = h(
       'div.boxes',
       null,
-      box(t('res.accounted'), `${t('res.ofpop', { n: fmt(r.survivors), pop: fmt(r.population) })} · ${pct(r.rate)}`, 'w6.headline'),
+      box(t('res.accounted'), `${t('res.ofpop', { n: fmt(r.survivors), pop: fmt(r.population) })}, ${pct(r.rate)}`, 'w6.headline'),
       box(t('res.sheltered'), fmt(r.sheltered)),
       box(t('res.infected'), fmt(r.stats.infected)),
       box(t('res.ownfire'), fmt(r.ownFire)),
@@ -44,7 +44,7 @@ export class ResultsScreen {
       box(t('res.bridges'), fmt(r.stats.bridgesLost)),
       box(t('res.time'), clock(r.time)),
       box(t('res.spent'), `${fmt(spent)} / ${fmt(budget)}`, 'w3'),
-      won ? box(t('res.score'), fmt(r.score), 'w3.headline') : box(t('res.score'), '·', 'w3'),
+      won ? box(t('res.score'), fmt(r.score), 'w3.headline') : box(t('res.score'), t('res.noScore'), 'w3'),
     );
     const reason = h(
       'p.mono',
@@ -62,6 +62,14 @@ export class ResultsScreen {
           h('b', null, t('band.' + band)),
         ),
       );
+      if (band < 3) {
+        const roofed = Math.ceil(r.population * STANDARD.roofed);
+        const short =
+          r.rate < STANDARD.commended
+            ? t('res.shortAlive', { n: Math.ceil(r.population * STANDARD.commended) - r.survivors })
+            : t('res.shortRoof', { n: roofed - r.sheltered, need: roofed });
+        extras.push(h('p.mono', { style: { margin: '0 0 6px' } }, short));
+      }
       const lines = [];
       if (rec.newBest && rec.prevBest) lines.push(t('res.newBest'));
       else if (rec.prevBest) lines.push(t('res.best', { n: fmt(rec.prevBest) }));
@@ -123,14 +131,23 @@ export class ResultsScreen {
           button(t('res.show'), () => this.showBreak()),
         ),
       );
-    } else broke = h('div.broke-at.held', null, h('b', null, t('res.held')), t('res.noBreak'));
+    } else {
+      const held = sim.heldPoint();
+      const line = !held
+        ? t('res.noBreak')
+        : held.kind === 'shelter'
+          ? t('res.heldShelter', { name: held.name, n: held.n })
+          : t('res.heldPost', { unit: t('unit.' + held.type), street: held.street || gridRef(held.x, held.y), n: held.n });
+      broke = h('div.broke-at.held', null, h('b', null, t('res.held')), line);
+    }
 
-    const acts = [
+    const next = this.app.nextCityIndex(s);
+    const acts = [];
+    if (won && next != null) acts.push(button(t('res.next'), () => this.app.openCity(next), { cls: 'primary', key: 'N', sound: 'page' }));
+    acts.push(
       button(t('res.again'), () => this.app.restartRun(), { cls: won ? '' : 'primary', key: 'R', sound: 'page' }),
       button(t('res.replan'), () => this.app.replan(), { key: 'P', sound: 'page' }),
-    ];
-    const next = this.app.nextCityIndex(s);
-    if (won && next != null) acts.push(button(t('res.next'), () => this.app.openCity(next), { cls: 'primary', key: 'N', sound: 'page' }));
+    );
     acts.push(button(t('res.files'), () => this.app.quitToFiles(), { cls: 'ghost', sound: 'page' }));
 
     const el = h(

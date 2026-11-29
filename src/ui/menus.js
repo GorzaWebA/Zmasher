@@ -1,6 +1,6 @@
 import { h, sheet, button, dismiss, typeInto, bandMarks, toast, ui } from './dom.js';
 import { t, fmt, clock, LANGS, getLang } from '../i18n/i18n.js';
-import { CITIES, missionFor, UPGRADES, UPGRADE_ORDER } from '../game/campaign.js';
+import { CITIES, missionFor, UPGRADES, UPGRADE_ORDER, STANDARD } from '../game/campaign.js';
 import { MUTATORS, MUTATOR_ORDER, applyMutators } from '../sim/mutators.js';
 import { pickOutbreaks, pickArrivals, bankOf } from '../sim/mission.js';
 import { ACHIEVEMENTS } from '../game/achievements.js';
@@ -229,7 +229,7 @@ export class FilesScreen {
       h('dt', null, t('files.fail')),
       h('dd', null, Math.round(m.failBelow * 100) + '%'),
       h('dt', null, t('files.bands')),
-      h('dd', null, `${(m.bands[0] * 100).toFixed(1)}% / ${(m.bands[1] * 100).toFixed(1)}%`),
+      h('dd', null, t('files.standard', { n: Math.ceil(m.population * STANDARD.roofed) })),
     );
     facts.querySelectorAll('.mini').forEach(s => {
       s.style.height = '18px';

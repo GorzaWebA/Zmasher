@@ -181,11 +181,14 @@ export class Sim {
     this.budget = [];
     this.abilities = [];
     for (let p = 0; p < owners; p++) {
-      this.budget.push(Math.round((mission.budget * (mods.budgetMul || 1)) / owners));
+      this.budget.push(Math.round((mission.budget * (mods.budgetMul || 1)) / owners / 5) * 5);
       const a = {};
       for (const id of Object.keys(ABILITIES)) {
         const base = mission.abilities?.[id] ?? 0;
-        a[id] = { charges: rules.abilities && base > 0 ? base + rules.extraCharges + (mods.charges?.[id] || 0) : 0, cd: 0 };
+        a[id] = {
+          charges: rules.abilities && base > 0 ? base + rules.extraCharges + (mods.charges?.[id] || 0) : 0,
+          cd: mission.abilityReady?.[id] ?? 0,
+        };
       }
       this.abilities.push(a);
     }
@@ -1016,7 +1019,9 @@ export class Sim {
   bash(unitId, amount, by) {
     const u = this.unitById(unitId);
     if (!u || !u.alive) return;
-    u.hp -= u.block >= 0 && u.type !== 'shelter' ? amount * ROOF_BASH : amount;
+    const hit = u.block >= 0 && u.type !== 'shelter' ? amount * ROOF_BASH : amount;
+    u.hp -= hit;
+    u.taken = (u.taken || 0) + hit;
     u.flash = 0.15;
     if (
       !u.bashLogged &&
@@ -1110,7 +1115,9 @@ export class Sim {
       this.stats.killedZ++;
       this.stats.killsBy[src] = (this.stats.killsBy[src] || 0) + 1;
       this.fx.push({ k: 'down', x: this.x[i], y: this.y[i], src });
+      return true;
     }
+    return false;
   }
 
   shoot(u, i, def, dmgMul = 1) {
@@ -1122,7 +1129,7 @@ export class Sim {
     u.aimY = this.y[i];
     u.ang = Math.atan2(ty - u.y, tx - u.x);
     this.stats.shots++;
-    if (hit) this.damageZombie(i, def.dmg * dmgMul, u.type);
+    if (hit && this.damageZombie(i, def.dmg * dmgMul, u.type)) u.kills = (u.kills || 0) + 1;
     if (u.noiseCd <= 0 && def.noise) {
       this.noises.push([u.x, u.y, def.noise]);
       u.noiseCd = 1.5;
@@ -1631,7 +1638,7 @@ export class Sim {
     this.recordSnapshot();
     const c = this.lastCounts;
     const unspent = this.budget.reduce((a, b, i) => a + b - this.stats.spent[i], 0);
-    const base = c.alive * SCORE.perSurvivor - this.stats.ownFire * SCORE.perOwnFire + Math.floor(unspent * SCORE.perUnspent);
+    const base = c.alive * SCORE.perSurvivor + c.sheltered * SCORE.perSheltered - this.stats.ownFire * SCORE.perOwnFire + Math.floor(unspent * SCORE.perUnspent);
     this.result = {
       state,
       reason,
@@ -1647,11 +1654,21 @@ export class Sim {
     };
     this.event(
       state === 'won' ? 'won' : 'lost.' + reason,
-      { rate: Math.round((c.alive / this.population) * 100), time: this.time },
+      { rate: (Math.floor((c.alive / this.population) * 1000) / 10).toFixed(1), time: this.time },
       null,
       null,
       state === 'won' ? 'good' : 'bad',
     );
+  }
+
+  // Where the plan held: the shelter that took the most knocking and stood, else the post with the most cases put down.
+  heldPoint() {
+    const standing = this.units.filter(u => u.alive);
+    const door = standing.filter(u => u.type === 'shelter' && u.taken > 0).sort((a, b) => b.taken - a.taken)[0];
+    if (door) return { kind: 'shelter', name: door.name, street: door.street, x: door.x, y: door.y, n: door.occ };
+    const gun = standing.filter(u => u.kills > 0).sort((a, b) => b.kills - a.kills)[0];
+    if (gun) return { kind: 'post', type: gun.type, street: gun.street, x: gun.x, y: gun.y, n: gun.kills };
+    return null;
   }
 
   // Where the plan broke: the 20-second window with the most infections, and where they happened.
