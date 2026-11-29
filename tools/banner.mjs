@@ -3,19 +3,12 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { generateCity } from '../src/map/citygen.js';
 import { SYMBOLS } from '../src/render/symbols.js';
+import { PAL } from '../src/render/palette.js';
 
 const root = new URL('../', import.meta.url).pathname;
 const W = 1280,
   H = 380;
-const PAL = {
-  paper: '#E9E2CF',
-  paper2: '#D8CFB7',
-  ink: '#1D1B18',
-  graphite: '#6E685B',
-  water: '#A9B7B5',
-  infection: '#C2321F',
-  safe: '#1F4C97',
-};
+
 const font = f => readFileSync(root + 'assets/fonts/' + f).toString('base64');
 
 const map = generateCity({ seed: 'Lissau-on-Wend', style: 'river', w: 1100, h: 780 });
@@ -38,7 +31,7 @@ const fill = roads.map(r => `<path d="${path(r.pts)}" stroke-width="${(r.w * 1.0
 const rivers = map.rivers
   .map(
     r =>
-      `<path d="${path(r.pts)}" stroke="${PAL.ink}" stroke-width="${(r.w * 1.05 + 1.2).toFixed(1)}"/><path d="${path(r.pts)}" stroke="${PAL.water}" stroke-width="${(r.w * 1.05).toFixed(1)}"/><path d="${path(r.pts)}" stroke="rgba(29,27,24,.28)" stroke-width="${(r.w * 1.05 - 6).toFixed(1)}"/><path d="${path(r.pts)}" stroke="${PAL.water}" stroke-width="${(r.w * 1.05 - 7.2).toFixed(1)}"/>`,
+      `<path d="${path(r.pts)}" stroke="${PAL.ink}" stroke-width="${(r.w * 1.05 + 1.2).toFixed(1)}"/><path d="${path(r.pts)}" stroke="${PAL.water}" stroke-width="${(r.w * 1.05).toFixed(1)}"/><path d="${path(r.pts)}" stroke="${PAL.ink}" stroke-opacity=".25" stroke-width="${(r.w * 1.05 - 6).toFixed(1)}"/><path d="${path(r.pts)}" stroke="${PAL.water}" stroke-width="${(r.w * 1.05 - 7.2).toFixed(1)}"/>`,
   )
   .join('');
 const bridges = map.roads
@@ -81,24 +74,24 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" wid
 .ref{font:700 10px OP,sans-serif;fill:${PAL.graphite};text-anchor:middle}
 </style>
 <defs><clipPath id="sheet"><rect x="30" y="30" width="${W - 60}" height="${H - 60}"/></clipPath>
-<pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M-1 3L1 5M0 0L4 4M3 -1L5 1" stroke="${PAL.graphite}" stroke-opacity=".55" stroke-width=".7"/></pattern>
+<pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M-1 3L1 5M0 0L4 4M3 -1L5 1" stroke="${PAL.graphite}" stroke-opacity=".5" stroke-width=".7"/></pattern>
 <pattern id="red" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5L5 0M-1 1L1 -1M4 6L6 4" stroke="${PAL.infection}" stroke-width="1.4"/></pattern></defs>
 <rect width="${W}" height="${H}" fill="#2a2724"/>
 <rect x="8" y="8" width="${W - 16}" height="${H - 16}" fill="${PAL.paper}"/>
 <g clip-path="url(#sheet)">
 <rect x="30" y="30" width="${W - 60}" height="${H - 60}" fill="${PAL.paper2}"/><rect x="30" y="30" width="${W - 60}" height="${H - 60}" fill="url(#hatch)"/>
 <g fill="none" stroke-linecap="round" stroke-linejoin="round">${rivers}<g stroke="${PAL.ink}">${casing}</g><g stroke="${PAL.paper}">${fill}</g>${bridges}</g>${marks}
-<circle cx="${site[0]}" cy="${site[1]}" r="46" fill="url(#red)" opacity=".85"/>
+<circle cx="${site[0]}" cy="${site[1]}" r="46" fill="url(#red)" opacity=".75"/>
 <circle cx="${site[0]}" cy="${site[1]}" r="12" fill="none" stroke="${PAL.infection}" stroke-width="2.5"/><circle cx="${site[0]}" cy="${site[1]}" r="21" fill="none" stroke="${PAL.infection}" stroke-width="2.5"/><circle cx="${site[0]}" cy="${site[1]}" r="4.5" fill="${PAL.infection}"/>
 ${sym('shelter', cx + 40, cy + 30, 30)}${sym('wardens', cx + 150, cy - 40, 30)}${sym('longwatch', cx - 120, cy + 70, 30)}${sym('barricade', cx + 330, cy + 10, 30)}
 </g>
 <rect x="30" y="30" width="${W - 60}" height="${H - 60}" fill="none" stroke="${PAL.ink}" stroke-width="2.5"/>
 ${ticks.join('')}
 <rect x="52" y="52" width="430" height="${H - 104}" fill="${PAL.paper}" stroke="${PAL.ink}" stroke-width="2"/><rect x="52" y="52" width="9" height="${H - 104}" fill="${PAL.ink}"/>
-<text x="84" y="88" style="font:700 12px OP,sans-serif;letter-spacing:.08em" fill="${PAL.graphite}">FORM ZM-83 · REVISED 1983</text>
+<text x="84" y="88" style="font:700 12px OP,sans-serif;letter-spacing:.08em" fill="${PAL.graphite}">FORM ZM-83, REVISED 1983</text>
 <text x="80" y="188" style="font:800 112px BS,sans-serif" fill="${PAL.ink}">ZMASHER</text>
 <text x="84" y="226" style="font:700 21px OP,sans-serif" fill="${PAL.ink}">Municipal Outbreak Procedure</text>
-<text x="84" y="266" style="font:400 15px CP,monospace" fill="${PAL.ink}">One allocation. One city plan. One night.</text>
+<text x="84" y="266" style="font:400 15px CP,monospace" fill="${PAL.ink}">One allocation and one night to spend it.</text>
 <text x="84" y="288" style="font:400 15px CP,monospace" fill="${PAL.ink}">Count the living, not the shots fired.</text>
 <text x="${site[0] + 30}" y="${site[1] - 30}" style="font:700 13px CP,monospace" fill="${PAL.infection}">9 CASES</text>
 </svg>
