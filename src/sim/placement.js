@@ -22,10 +22,10 @@ function landmarkOf(grid, c) {
 // An ordinary building is known by its door: odd numbers on one side of the street, even on the other,
 // counting up from where the street starts, about one house per 9 units of frontage.
 function houseName(map, grid, door, rx, ry) {
-  let r = grid.roadId[door];
+  const [dx, dy] = cellCenter(grid, door);
+  const r = roadNear(grid, dx, dy);
   if (r < 0) return '';
   const road = map.roads[r];
-  const [dx, dy] = cellCenter(grid, door);
   const hit = closestOnPolyline(dx, dy, road.pts);
   const p = road.pts;
   let along = 0;
@@ -44,30 +44,35 @@ export function cellAt(grid, x, y) {
 }
 export const cellCenter = (grid, c) => [((c % grid.cols) + 0.5) * CELL, (Math.floor(c / grid.cols) + 0.5) * CELL];
 
-export function streetNameAt(map, grid, x, y) {
+// The road under (x, y), or the nearest one within a few cells.
+function roadNear(grid, x, y) {
   const c = cellAt(grid, x, y);
-  if (c < 0) return '';
+  if (c < 0) return -1;
   let r = grid.roadId[c];
-  if (r < 0) {
-    for (let k = 1; k < 8 && r < 0; k++) {
-      for (const [dx, dy] of [
-        [k, 0],
-        [-k, 0],
-        [0, k],
-        [0, -k],
-        [k, k],
-        [-k, -k],
-        [k, -k],
-        [-k, k],
-      ]) {
-        const cc = cellAt(grid, x + dx * CELL, y + dy * CELL);
-        if (cc >= 0 && grid.roadId[cc] >= 0) {
-          r = grid.roadId[cc];
-          break;
-        }
+  for (let k = 1; k < 8 && r < 0; k++) {
+    for (const [dx, dy] of [
+      [k, 0],
+      [-k, 0],
+      [0, k],
+      [0, -k],
+      [k, k],
+      [-k, -k],
+      [k, -k],
+      [-k, k],
+    ]) {
+      const cc = cellAt(grid, x + dx * CELL, y + dy * CELL);
+      if (cc >= 0 && grid.roadId[cc] >= 0) {
+        r = grid.roadId[cc];
+        break;
       }
     }
   }
+  return r;
+}
+
+export function streetNameAt(map, grid, x, y) {
+  if (cellAt(grid, x, y) < 0) return '';
+  const r = roadNear(grid, x, y);
   if (r < 0) {
     const park = (map.parks || []).find(p => p.name && Math.hypot(p.pts[0] - x, p.pts[1] - y) < 200);
     return park ? park.name : '';

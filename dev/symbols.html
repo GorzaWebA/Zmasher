@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><style>
+:root{--paper:#E9E2CF;--safe:#1F4C97;--infection:#AD2B1A}
+body{background:#E9E2CF;color:#1D1B18;font:12px sans-serif;margin:10px}
+.row{display:flex;gap:16px;align-items:end;flex-wrap:wrap;margin-bottom:12px}
+.c{display:flex;flex-direction:column;align-items:center;gap:4px}
+.big svg{height:72px;width:auto}.small svg{height:16px;width:auto}
+</style><div id="big" class="row big"></div><div id="small" class="row small"></div>
+<canvas id="cv" width="900" height="80"></canvas>
+<script type="module">
+import { SYMBOLS, symbolSVG, drawSymbol } from '/Zmasher/src/render/symbols.js';
+const ids = ['shelter','wardens','longwatch','hotbox','mortar','mines','charge','barricade','gate','lowpass','rotor','drop','lance','blanket','tincan','outbreak','corridor','hold'];
+for (const row of ['big','small']) for (const id of ids) { const d=document.createElement('div'); d.className='c'; d.innerHTML=symbolSVG(id)+(row==='big'?'<span>'+id+'</span>':''); document.getElementById(row).append(d); }
+const ctx = document.getElementById('cv').getContext('2d'); ctx.fillStyle='#D8CFB7'; ctx.fillRect(0,0,900,80);
+ids.forEach((id,i)=>drawSymbol(ctx,id,30+i*48,40,22));
+document.title='ready';
+</script>

@@ -56,15 +56,15 @@ Every symbol is drawn in code (`src/render/symbols.js`); the same path data rend
 
 - **View**: top-down, like the plan.
 - **Grid**: 24 units tall.
-- **Frames**: square for a fixed structure, wide 3:2 for a crew, wide with a doubled top rule for a call-in. The second officer's symbols add an inner frame.
+- **Frames**: square for a fixed structure, wide 3:2 for a crew, wide with cut corners for a call-in (it comes from outside the plan, like a cut-out pasted on). The second officer's symbols add an inner frame.
 - **Stroke**: 2 units, square caps, mitre joins.
-- **One solid part**: every framed symbol has exactly one filled element, the dangerous end or the occupant (a muzzle, a charge, a warhead, a jumper, a hub). On the shelter and hold point it is the safe-blue triangle or board.
-- **Glyphs**: Wardens' Post is a house with a rifle out of it; Long Watch a rifle with a scope; Hotbox an emplacement with a barrel; Mortar a tube on a bipod; Mine Strip a strip with charges; Charge a block with a wire; Barricade a bar between posts; Gate two leaves and a latch; Low Pass a swept-wing aircraft; Rotor Six a rotor disc and boom; Drop Squad a canopy and jumper; Lance a missile; Grey Blanket a canister and drift; Tin Can a hull and turret; Corridor a dashed route with a blue arrowhead; Hold point a post, a blue board and two people.
+- **Silhouettes**: each glyph is the thing itself, readable at 16px without its frame, with the ink weight where the thing is heavy: a tin hat, a rifle stock, a mortar tube, a fuselage, a hull. Round things are round (a helicopter cabin, disc mines, wheels). Safe blue marks only the shelter and the steering tools.
+- **Glyphs**: Wardens' Post a tin hat with a rifle; Long Watch a scoped rifle; Hotbox a pillbox with a slit; Mortar a tube on a baseplate and bipod; Mine Strip three disc mines; Charge a block, a wire and a plunger; Barricade a trestle; Gate a field gate on a heavy post; Low Pass a bomber from below; Rotor Six a helicopter in profile; Drop Squad a canopy over its lines; Lance a missile with solid fins; Grey Blanket a cloud and its drift; Tin Can an armoured car; the outbreak red rings around a spot.
 - **Corners**: square on everything in the interface. Circles are for people, range rings and blasts. Roads and rivers use round joins, as printed plans do.
 - **Shadows**: none. Overlap is shown with a paper halo.
-- **People**: civilians are hollow ink rings (filled squares when zoomed out), cases solid red dots, a turning civilian is half red. Before the siren, people show in graphite.
+- **People**: civilians are hollow ink rings (filled squares when zoomed out), cases solid red dots, a turning civilian is half red. Before the siren, people show in ink at three-quarter strength and at least 3px across, since where the crowd stands is the planning question.
 - **Map**: built-up blocks hatched at 45 degrees with party walls on terraces; suburbs as gardens with houses; parks with tree rings; water with three engraved shorelines; roads cased in ink; landmarks solid. During a run the plan is screened back 50% under the overprint so people and red read at any zoom.
-- **Symbol size** scales with zoom between 13 and 24px. Labels that would collide are skipped.
+- **Symbol size** scales with zoom between 13 and 24px. Symbols claim their space first; a label tries below, above and to either side, and is skipped if all are taken. Labels stay on screen and effects stay on the sheet.
 
 ## 5. Paper
 

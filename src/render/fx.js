@@ -111,26 +111,29 @@ export class Effects {
     }
   }
 
-  // Scorches are drawn under people; everything else over them.
-  // Scorches are ragged rings of ink stipple, drawn under people; everything else goes over them.
+  // Scorches are lopsided ink blots, drawn under people; everything else goes over them. Each blot is shaped
+  // from its own position, so a bomber run leaves a row of different marks, heavier on the side the blast threw.
   drawUnder(ctx) {
-    const p = new Path2D();
+    const blots = new Path2D(),
+      specks = new Path2D();
     let any = false,
       alpha = 0;
     for (const q of this.p) {
       if (!q.on || q.type !== 'scorch') continue;
       any = true;
       alpha = Math.max(alpha, 1 - q.t / q.life);
-      const seed = (q.x * 73.1 + q.y * 19.7) | 0;
-      for (let i = 0; i < 40; i++) {
-        const a = (((seed + i * 137) % 360) * Math.PI) / 180,
-          rr = q.r * (0.45 + ((seed * (i + 3)) % 100) / 180);
-        p.rect(q.x + Math.cos(a) * rr - 0.6, q.y + Math.sin(a) * rr - 0.6, 1.2, 1.2);
-      }
+      q.shape ||= blotShape(q.x, q.y, q.r);
+      const { pts, dots } = q.shape;
+      blots.moveTo(pts[0], pts[1]);
+      for (let i = 2; i < pts.length; i += 2) blots.lineTo(pts[i], pts[i + 1]);
+      blots.closePath();
+      for (let i = 0; i < dots.length; i += 3) specks.rect(dots[i] - dots[i + 2] / 2, dots[i + 1] - dots[i + 2] / 2, dots[i + 2], dots[i + 2]);
     }
     if (any) {
+      ctx.fillStyle = rgba(PAL.ink, TINT.light * alpha);
+      ctx.fill(blots);
       ctx.fillStyle = rgba(PAL.ink, TINT.half * alpha);
-      ctx.fill(p);
+      ctx.fill(specks);
     }
   }
 
@@ -212,4 +215,27 @@ export class Effects {
 
 function easeOut(t) {
   return 1 - Math.pow(1 - t, 3);
+}
+
+function blotShape(x, y, r) {
+  let h = (Math.imul((x * 73.1) | 0, 2654435761) ^ Math.imul((y * 19.7) | 0, 1597334677)) >>> 0;
+  const rnd = () => ((h = (Math.imul(h ^ (h >>> 15), 2246822507) + 0x9e3779b9) >>> 0) / 4294967296);
+  const lean = rnd() * Math.PI * 2,
+    n = 11 + Math.floor(rnd() * 5);
+  const radii = Array.from({ length: n }, () => 0.5 + rnd() * 0.5);
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2,
+      smooth = (radii[(i + n - 1) % n] + radii[i] * 2 + radii[(i + 1) % n]) / 4;
+    const toward = 1 + 0.35 * Math.max(0, Math.cos(a - lean));
+    pts.push(x + Math.cos(a) * r * smooth * toward, y + Math.sin(a) * r * smooth * toward);
+  }
+  const dots = [];
+  const count = 4 + Math.floor(rnd() * 6);
+  for (let i = 0; i < count; i++) {
+    const a = lean + (rnd() - 0.5) * 1.8,
+      d = r * (1.05 + rnd() * 0.7);
+    dots.push(x + Math.cos(a) * d, y + Math.sin(a) * d, 0.8 + rnd() * 1.6);
+  }
+  return { pts, dots };
 }

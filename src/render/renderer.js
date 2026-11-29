@@ -342,21 +342,37 @@ export class Renderer {
       ctx.drawImage(this.hatchLayer, 0, 0, this.map.w, this.map.h);
       ctx.globalAlpha = 1;
     }
+    // Effects belong on the paper: anything thrown past the neat line is cut off there.
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, this.map.w, this.map.h);
+    ctx.clip();
     this.fx.drawUnder(ctx);
+    ctx.restore();
 
     this.drawSteering(view);
     this.drawStructures(view);
     if (sim) {
       this.drawPeople(sim, view.alpha ?? 1);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, this.map.w, this.map.h);
+      ctx.clip();
       this.drawEffects(sim, view.alpha ?? 1);
+      ctx.restore();
     } else if (view.ghosts) this.drawGhostPeople(view.ghosts);
     this.labelBoxes = [];
     if (view.outbreaks && (!sim || sim.time < 6)) this.drawOutbreaks(view.outbreaks, sim ? 1 - sim.time / 6 : 1);
     if (view.arrivals?.length) this.drawArrivals(view.arrivals, view.clock);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, this.map.w, this.map.h);
+    ctx.clip();
     this.fx.draw(ctx, z);
+    if (view.aim) this.drawAim(view.aim);
+    ctx.restore();
     this.drawUnitSymbols(view);
     if (view.preview) this.drawPreview(view.preview);
-    if (view.aim) this.drawAim(view.aim);
     if (view.replay) this.drawReplay(view.replay);
     if (view.sketch) this.drawSketch(view.sketch);
     if (view.note) this.label(view.note.text, view.note.x, view.note.y - this.px(22), view.note.tone === 'ink' ? PAL.ink : PAL.infection, 14, 'ui');
@@ -399,18 +415,33 @@ export class Renderer {
     }
   }
 
-  // Labels that may collide with ones already drawn this frame are skipped rather than overprinted.
-  label(text, x, y, color, sizePx, face = 'ui', align = 'center', avoid = false) {
-    const { ctx } = this;
+  // Every label stays on screen. One that avoids others tries each offset in turn (symbols count as taken)
+  // and is skipped rather than overprinted if none is free.
+  label(text, x, y, color, sizePx, face = 'ui', align = 'center', avoid = false, offsets = [[0, 0]]) {
+    const { ctx, cam } = this;
     const s = this.px(sizePx);
     ctx.font = `700 ${s}px ${face === 'mono' ? FONTS.mono : FONTS.ui}`;
-    if (avoid) {
-      const w = ctx.measureText(text).width,
-        x0 = align === 'center' ? x - w / 2 : x;
-      const box = [x0 - this.px(2), y - s * 0.6, x0 + w + this.px(2), y + s * 0.6];
-      if (this.labelBoxes.some(b => b[0] < box[2] && b[2] > box[0] && b[1] < box[3] && b[3] > box[1])) return false;
-      this.labelBoxes.push(box);
+    const w = ctx.measureText(text).width;
+    const [vx0, vy0] = cam.toWorld(0, 0),
+      [vx1, vy1] = cam.toWorld(cam.w, cam.h);
+    const pad = this.px(4);
+    let placed = null;
+    for (const [dx, dy] of offsets) {
+      let lx = x + dx,
+        ly = y + dy;
+      let x0 = align === 'center' ? lx - w / 2 : align === 'right' ? lx - w : lx;
+      const shift = Math.max(0, vx0 + pad - x0) - Math.max(0, x0 + w - (vx1 - pad));
+      lx += shift;
+      x0 += shift;
+      ly = Math.min(Math.max(ly, vy0 + s), vy1 - s);
+      const box = [x0 - this.px(2), ly - s * 0.6, x0 + w + this.px(2), ly + s * 0.6];
+      if (avoid && this.labelBoxes.some(b => b[0] < box[2] && b[2] > box[0] && b[1] < box[3] && b[3] > box[1])) continue;
+      placed = [lx, ly, box];
+      break;
     }
+    if (!placed) return false;
+    [x, y] = placed;
+    if (avoid) this.labelBoxes.push(placed[2]);
     ctx.textAlign = align;
     ctx.textBaseline = 'middle';
     ctx.lineWidth = this.px(3);
@@ -547,9 +578,17 @@ export class Renderer {
     const units = view.units || [];
     const { ctx } = this;
     const S = view.symbolPx || Math.max(13, Math.min(24, 9 + 13 * this.cam.zoom));
-    for (const u of units) {
-      if (u.alive === false) continue;
-      if (u.type === 'mines' || ((u.type === 'barricade' || u.type === 'gate') && view.selectedId !== u.id && !view.showSpans)) continue;
+    const shown = units.filter(
+      u => u.alive !== false && u.type !== 'mines' && (!(u.type === 'barricade' || u.type === 'gate') || view.selectedId === u.id || view.showSpans),
+    );
+    // Symbols claim their space first, so no label lands on one drawn later.
+    for (const u of shown) {
+      const size = this.px(u.type === 'charge' ? S * 0.8 : S),
+        w = size * (UNITS[u.type]?.frame === 'wide' ? 1.5 : 1);
+      this.labelBoxes.push([u.x - w / 2, u.y - size / 2, u.x + w / 2, u.y + size / 2]);
+    }
+    const tags = [];
+    for (const u of shown) {
       const size = this.px(u.type === 'charge' ? S * 0.8 : S);
       const sel = view.selectedId === u.id;
       if (sel) {
@@ -559,18 +598,7 @@ export class Renderer {
         if (u.range) this.rangeRing(u.x, u.y, u.range, UNITS[u.type].minRange);
       }
       drawSymbol(ctx, u.type, u.x, u.y, size, { owner: u.owner, hatch: u.hot, ink: u.flash > 0 ? PAL.infection : undefined });
-      if (u.type === 'shelter' && u.cap) {
-        this.label(
-          view.showOcc === false || u.occ == null ? `${u.cap}` : `${u.occ}/${u.cap}`,
-          u.x,
-          u.y + size / 2 + this.px(9),
-          PAL.safe,
-          12,
-          'mono',
-          'center',
-          true,
-        );
-      }
+      if (u.type === 'shelter' && u.cap) tags.push([u, size]);
       if (u.hp != null && u.maxHp && u.hp < u.maxHp && u.type !== 'charge') {
         const w = size * 1.2,
           k = Math.max(0, u.hp / u.maxHp);
@@ -580,6 +608,27 @@ export class Renderer {
         ctx.fillStyle = k < 0.35 ? PAL.infection : PAL.ink;
         ctx.fillRect(u.x - w / 2, y - this.px(1), w * k, this.px(2));
       }
+    }
+    for (const [u, size] of tags) {
+      const below = size / 2 + this.px(9),
+        side = size * 0.75 + this.px(16);
+      this.label(
+        view.showOcc === false || u.occ == null ? `${u.cap}` : `${u.occ}/${u.cap}`,
+        u.x,
+        u.y,
+        PAL.safe,
+        12,
+        'mono',
+        'center',
+        true,
+        [
+          [0, below],
+          [0, -below],
+          [side, 0],
+          [-side, 0],
+          [0, below * 2],
+        ],
+      );
     }
   }
 
@@ -695,7 +744,8 @@ export class Renderer {
     const { ctx } = this;
     const z = this.cam.zoom;
     const p = new Path2D();
-    const gs = Math.max(2.6, 2.2 / z);
+    // Before the siren the crowd is the whole question (where to put shelters), so it reads at any zoom.
+    const gs = Math.max(2.6, 3.4 / z);
     if (z < 1.1) for (let i = 0; i < ghosts.length; i += 2) p.rect(ghosts[i] - gs / 2, ghosts[i + 1] - gs / 2, gs, gs);
     else
       for (let i = 0; i < ghosts.length; i += 2) {
@@ -703,12 +753,12 @@ export class Renderer {
         p.arc(ghosts[i], ghosts[i + 1], 1.5, 0, TAU);
       }
     if (z < 1.1) {
-      ctx.fillStyle = rgba(PAL.ink, TINT.half);
+      ctx.fillStyle = rgba(PAL.ink, TINT.strong);
       ctx.fill(p);
     } else {
       ctx.fillStyle = PAL.paper;
       ctx.fill(p);
-      ctx.strokeStyle = PAL.graphite;
+      ctx.strokeStyle = PAL.ink;
       ctx.lineWidth = Math.max(0.7, 1 / z);
       ctx.stroke(p);
     }
