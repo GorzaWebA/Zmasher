@@ -1,0 +1,162 @@
+<!doctype html><meta charset="utf-8"><title>readme art</title>
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>
+:root { --paper: #E9E2CF; --paper-2: #D8CFB7; --ink: #1D1B18; --graphite: #59544A; --water: #A9B7B5; --marker: #EDBE3A; --infection: #AD2B1A; --safe: #1F4C97; --desk: #2A2724; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px; background: #fff; color: var(--ink); font: 400 14px/1.4 Overpass, sans-serif; display: flex; flex-direction: column; gap: 24px; align-items: flex-start; }
+.mono { font-family: 'Courier Prime', monospace; }
+.stencil { font-family: 'Big Shoulders Stencil Display', sans-serif; font-weight: 800; }
+
+/* The play link is the siren button: ink, a red square, a key cap. */
+#play { display: inline-flex; align-items: center; gap: 14px; background: var(--ink); color: var(--paper); padding: 16px 22px 14px 18px; font: 700 20px Overpass, sans-serif; }
+#play i { width: 16px; height: 16px; background: var(--infection); display: block; }
+#play .kbd { font: 400 13px 'Courier Prime', monospace; border: 1.5px solid currentColor; padding: 1px 6px; margin-left: 6px; opacity: .8; }
+
+/* Rubber stamps pressed onto a strip of paper, each at its own angle. */
+#stamps { width: 880px; background: var(--paper); border: 1.5px solid var(--ink); border-left-width: 6px; padding: 18px 22px 16px; display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: center; }
+#stamps span { font: 700 13px Overpass, sans-serif; letter-spacing: .08em; text-transform: uppercase; border: 2.5px solid currentColor; padding: 5px 10px 3px; }
+#stamps .safe { color: var(--safe); }
+#stamps .ink { color: var(--ink); }
+#stamps .red { color: var(--infection); }
+#stamps .big { font: 800 22px 'Big Shoulders Stencil Display', sans-serif; letter-spacing: .04em; padding: 2px 12px 0; border-width: 3px; }
+
+/* The county: the six case files, each with its own plan drawn by the generator. */
+#county { width: 880px; background: var(--paper); border: 1.5px solid var(--ink); border-left-width: 6px; }
+#county header, #legend header { display: flex; justify-content: space-between; align-items: baseline; background: var(--ink); color: var(--paper); padding: 8px 16px 6px; }
+#county header b, #legend header b { font: 700 16px Overpass, sans-serif; }
+#county header span, #legend header span { font: 400 12px 'Courier Prime', monospace; color: var(--paper-2); }
+#county .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; }
+#county .town { padding: 12px 14px 14px; border-right: 1px solid color-mix(in srgb, var(--graphite) 50%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--graphite) 50%, transparent); }
+#county .town:nth-child(3n) { border-right: 0; }
+#county .town:nth-child(n + 4) { border-bottom: 0; }
+#county .head { display: flex; gap: 8px; align-items: baseline; margin-bottom: 8px; }
+#county .n { font: 700 12px 'Courier Prime', monospace; color: var(--graphite); }
+#county .name { font: 700 16px Overpass, sans-serif; }
+#county canvas { display: block; width: 100%; border: 1px solid var(--ink); }
+#county .d { font: 400 12px/1.35 'Courier Prime', monospace; margin: 8px 0 4px; min-height: 4.05em; }
+#county .figs span { white-space: nowrap; }
+#county .figs { display: flex; flex-wrap: wrap; gap: 4px 12px; font: 700 11px Overpass, sans-serif; color: var(--graphite); text-transform: uppercase; letter-spacing: .05em; }
+#county .figs b { color: var(--ink); font: 700 13px 'Courier Prime', monospace; text-transform: none; letter-spacing: 0; }
+#county .figs .red { color: var(--infection); }
+
+/* A map key: what each symbol on the plan means, as printed in the margin of an overlay. */
+#legend { width: 880px; background: var(--paper); border: 1.5px solid var(--ink); border-left-width: 6px; }
+#legend .cols { display: grid; grid-template-columns: 1fr 1fr; }
+#legend .col { padding: 10px 16px 14px; }
+#legend .col + .col { border-left: 1px solid color-mix(in srgb, var(--graphite) 50%, transparent); }
+#legend h3 { margin: 4px 0 8px; font: 700 11px Overpass, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--graphite); }
+#legend .row { display: grid; grid-template-columns: 58px 1fr auto; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid color-mix(in srgb, var(--graphite) 25%, transparent); }
+#legend .row svg { height: 24px; width: auto; color: var(--ink); --sym-fill: var(--paper); }
+#legend .nm { font: 700 14px Overpass, sans-serif; }
+#legend .role { font: 400 12px/1.3 'Courier Prime', monospace; color: var(--ink); }
+#legend .cost { font: 700 13px 'Courier Prime', monospace; color: var(--graphite); }
+#legend .foot { padding: 8px 16px 10px; border-top: 1.5px solid var(--ink); font: 400 12px 'Courier Prime', monospace; display: flex; gap: 22px; align-items: center; }
+#legend .foot svg { height: 18px; width: auto; vertical-align: -4px; margin-right: 6px; color: var(--ink); }
+</style>
+
+<div id="play"><i></i>Play it in the browser<span class="kbd">ENTER</span></div>
+
+<div id="stamps">
+  <span class="big ink" style="transform: rotate(-2deg)">Form ZM-83</span>
+  <span class="safe" style="transform: rotate(1.5deg)">Works offline</span>
+  <span class="ink" style="transform: rotate(-1deg)">No install, no build step</span>
+  <span class="safe" style="transform: rotate(-2.5deg)">Phone or desktop</span>
+  <span class="ink" style="transform: rotate(1deg)">English, Polish, German</span>
+  <span class="red" style="transform: rotate(2deg)">Not for public display</span>
+  <span class="safe" style="transform: rotate(-1.2deg)">MIT licence</span>
+</div>
+
+<div id="county">
+  <header><b>The county: six case files</b><span>Each plan drawn by the generator, red rings where it starts</span></header>
+  <div class="grid" id="towns"></div>
+</div>
+
+<div id="legend">
+  <header><b>Key to symbols</b><span>As stamped on the plan</span></header>
+  <div class="cols">
+    <div class="col" id="build"><h3>Build before the siren, priced from the allocation</h3></div>
+    <div class="col" id="call"><h3>Call in during the night, with the time it takes to arrive</h3></div>
+  </div>
+</div>
+
+<script type="module">
+import { generateCity } from '../src/map/citygen.js';
+import { buildGrid } from '../src/map/grid.js';
+import { drawMap } from '../src/render/mapdraw.js';
+import { CITIES, missionFor } from '../src/game/campaign.js';
+import { pickOutbreaks } from '../src/sim/mission.js';
+import { symbolSVG } from '../src/render/symbols.js';
+import { UNITS, ABILITIES, UNIT_ORDER, ABILITY_ORDER, HOT_ZONE } from '../src/sim/defs.js';
+import { t, fmt } from '../src/i18n/i18n.js';
+
+await document.fonts.load('700 10px Overpass');
+await document.fonts.load('400 10px "Courier Prime"');
+await document.fonts.load('800 10px "Big Shoulders Stencil Display"');
+const el = (tag, cls, html) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html != null) e.innerHTML = html;
+  return e;
+};
+
+// Towns
+const towns = document.getElementById('towns');
+CITIES.forEach((city, i) => {
+  const map = generateCity({ ...city.map, name: city.name });
+  const grid = buildGrid(map);
+  const mission = missionFor(city);
+  const sites = pickOutbreaks(map, grid, mission);
+  const card = el('div', 'town');
+  card.append(el('div', 'head', `<span class="n">${String(i + 1).padStart(2, '0')}</span><span class="name">${city.name}</span>`));
+  const W = 540, H = Math.round((W * 0.62)), k = Math.max(W / map.w, H / map.h);
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d');
+  ctx.translate((W - map.w * k) / 2, (H - map.h * k) / 2);
+  ctx.scale(k, k);
+  drawMap(ctx, map, grid);
+  for (const o of sites) {
+    ctx.strokeStyle = '#AD2B1A';
+    ctx.lineWidth = 3 / k * 0.9;
+    for (const r of [HOT_ZONE * 0.35, HOT_ZONE * 0.7]) {
+      ctx.beginPath();
+      ctx.arc(o.x, o.y, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#AD2B1A';
+    ctx.beginPath();
+    ctx.arc(o.x, o.y, HOT_ZONE * 0.14, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  card.append(c);
+  card.append(el('p', 'd', t(`city.${city.id}.d`)));
+  const cases = sites.reduce((a, o) => a + o.count, 0);
+  card.append(
+    el('div', 'figs', `<span>People <b>${fmt(mission.population)}</b></span><span class="red">Cases <b style="color:#AD2B1A">${cases}</b></span><span>Night <b>${mission.timeLimit % 60 ? (mission.timeLimit / 60).toFixed(1) : mission.timeLimit / 60} min</b></span>`),
+  );
+  towns.append(card);
+});
+
+// Legend
+const row = (id, name, role, cost) => {
+  const r = el('div', 'row');
+  r.append(el('div', null, symbolSVG(id)));
+  const mid = el('div');
+  mid.append(el('div', 'nm', name), el('div', 'role', role));
+  r.append(mid, el('div', 'cost', cost));
+  return r;
+};
+const build = document.getElementById('build');
+for (const id of UNIT_ORDER) build.append(row(id, t('unit.' + id), t('role.' + id, { cap: '58 to 160' }), fmt(UNITS[id].cost)));
+const call = document.getElementById('call');
+for (const id of ABILITY_ORDER)
+  call.append(row(id, t('ab.' + id), t('abrole.' + id, { d: ABILITIES[id].duration || ABILITIES[id].life || '' }), 'in ' + t('unit.s', { n: ABILITIES[id].delay })));
+call.append(el('h3', null, 'Steer the crowd, before or during'));
+call.style.paddingTop = '10px';
+call.querySelectorAll('h3')[1].style.marginTop = '18px';
+call.append(row('corridor', t('unit.corridor'), 'Draw a route; people near it follow it to a shelter.', 'free'));
+call.append(row('hold', t('unit.hold'), 'People within 60 m gather and wait until released.', 'free'));
+call.append(row('outbreak', 'Outbreak', 'Where it starts. Nothing can be built inside the rings.', ''));
+document.title = 'ready';
+</script>
