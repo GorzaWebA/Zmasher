@@ -258,7 +258,7 @@ export class Renderer {
     }
     const cols = grid.cols;
     for (let i = 0; i < sim.n; i++) {
-      if (sim.kind[i] !== K.ZOMBIE) continue;
+      if (sim.kind[i] !== K.CASE) continue;
       const cx = (sim.x[i] / CELL) | 0,
         cy = (sim.y[i] / CELL) | 0;
       for (let dy = -1; dy <= 1; dy++)
@@ -360,7 +360,10 @@ export class Renderer {
       ctx.clip();
       this.drawEffects(sim, view.alpha ?? 1);
       ctx.restore();
-    } else if (view.ghosts) this.drawGhostPeople(view.ghosts);
+    } else {
+      if (view.pencil) this.drawPencil(view.pencil);
+      if (view.ghosts) this.drawGhostPeople(view.ghosts);
+    }
     this.labelBoxes = [];
     if (view.outbreaks && (!sim || sim.time < 6)) this.drawOutbreaks(view.outbreaks, sim ? 1 - sim.time / 6 : 1);
     if (view.arrivals?.length) this.drawArrivals(view.arrivals, view.clock);
@@ -680,7 +683,7 @@ export class Renderer {
           ticks.moveTo(ix - (vx[i] / s) * 2, iy - (vy[i] / s) * 2);
           ticks.lineTo(ix - (vx[i] / s) * 4.6, iy - (vy[i] / s) * 4.6);
         }
-      } else if (k === K.ZOMBIE) {
+      } else if (k === K.CASE) {
         const r = (sub[i] === 2 ? 2.6 : sub[i] === 1 ? 1.5 : 1.75) * zr;
         zed.moveTo(ix + r, iy);
         zed.arc(ix, iy, r, 0, TAU);
@@ -740,6 +743,45 @@ export class Renderer {
   }
 
   // Before the siren, people are shown where they are standing, in graphite: information, not yet a decision.
+  // Last night in pencil: a light cross where each person was infected, a heavier cross on every shelter,
+  // gate or barricade that fell, and the break point ringed with its time.
+  drawPencil(p) {
+    const { ctx } = this;
+    const k = Math.max(1.6, 2.2 / this.cam.zoom);
+    const crosses = new Path2D();
+    for (let i = 0; i < p.marks.length; i += 2) {
+      const x = p.marks[i],
+        y = p.marks[i + 1];
+      crosses.moveTo(x - k, y - k);
+      crosses.lineTo(x + k, y + k);
+      crosses.moveTo(x + k, y - k);
+      crosses.lineTo(x - k, y + k);
+    }
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = rgba(PAL.graphite, TINT.half);
+    ctx.lineWidth = this.px(1);
+    ctx.stroke(crosses);
+    const big = this.px(9);
+    ctx.beginPath();
+    for (const [x, y] of p.fallen) {
+      ctx.moveTo(x - big, y - big);
+      ctx.lineTo(x + big, y + big);
+      ctx.moveTo(x + big, y - big);
+      ctx.lineTo(x - big, y + big);
+    }
+    ctx.strokeStyle = PAL.graphite;
+    ctx.lineWidth = this.px(1.6);
+    ctx.stroke();
+    if (p.broke) {
+      ctx.beginPath();
+      ctx.ellipse(p.broke.x, p.broke.y, 34, 28, 0.3, 0.2, TAU - 0.1);
+      ctx.setLineDash([this.px(5), this.px(3)]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      this.label(t('map.lastNight', { time: clock(p.broke.t) }), p.broke.x, p.broke.y - 34 - this.px(10), PAL.graphite, 12, 'mono');
+    }
+  }
+
   drawGhostPeople(ghosts) {
     const { ctx } = this;
     const z = this.cam.zoom;
@@ -1078,7 +1120,7 @@ export class Renderer {
         const x = snap.xs[i] / 4,
           y = snap.ys[i] / 4;
         if (k === K.CIV) civ.rect(x - 1.3, y - 1.3, 2.6, 2.6);
-        else if (k === K.ZOMBIE || k === K.TURNING) {
+        else if (k === K.CASE || k === K.TURNING) {
           zed.moveTo(x + 1.8, y);
           zed.arc(x, y, 1.8, 0, TAU);
         }

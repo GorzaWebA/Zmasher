@@ -1,4 +1,4 @@
-// All sound is synthesised (DESIGN.md section 6). The alert is the rising-and-falling wail and the
+// All sound is synthesised (DESIGN.md section 7). The alert is the rising-and-falling wail and the
 // all-clear is a steady tone, which is how civil-defence sirens actually signalled.
 export class Audio {
   constructor() {
@@ -114,7 +114,7 @@ export class Audio {
     return this.ctx && this.ctx.state === 'running';
   }
 
-  // 1. Typebar: a key striking paper.
+  // Typebar: a key striking paper.
   typebar(level = 1) {
     if (!this.ok()) return;
     const ctx = this.ctx,
@@ -144,7 +144,7 @@ export class Audio {
     o.stop(t + 0.05);
   }
 
-  // 2. Stamp: rubber stamp on a desk.
+  // Stamp: rubber stamp on a desk.
   stamp(pan = 0) {
     if (!this.ok()) return;
     const ctx = this.ctx,
@@ -258,7 +258,7 @@ export class Audio {
     return 1 + (Math.random() * 2 - 1) * spread;
   }
 
-  // 3. Siren. mode 'alert' wails up and down; 'clear' is the steady all-clear; 'lost' winds down.
+  // Siren. mode 'alert' wails up and down; 'clear' is the steady all-clear; 'lost' winds down.
   siren(mode = 'alert') {
     if (!this.ok()) return;
     const ctx = this.ctx,
@@ -305,7 +305,7 @@ export class Audio {
     out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   }
 
-  // 4. Report: gunfire. Sniper gets a long tail into the echo.
+  // Report: gunfire. Sniper gets a long tail into the echo.
   report(kind, pan, dist) {
     if (!this.ok()) return;
     const ctx = this.ctx,
@@ -349,7 +349,7 @@ export class Audio {
     }
   }
 
-  // 5. Thud: explosions. size 0..1.
+  // Thud: explosions. size 0..1.
   thud(size, pan = 0, dist = 0) {
     if (!this.ok()) return;
     const ctx = this.ctx,
@@ -381,7 +381,7 @@ export class Audio {
     this.duckMusic(0.5, 0.4);
   }
 
-  // 6. Radio: every call-in opens with a squelch and a chirp.
+  // Radio: every call-in opens with a squelch and a chirp.
   radio() {
     if (!this.ok()) return;
     const ctx = this.ctx,
@@ -519,7 +519,7 @@ export class Audio {
     this.duck.gain.setTargetAtTime(1, t + sec, 0.15);
   }
 
-  // 7. Bed: a drone that opens up as cases rise, and a four-note figure on a soft organ.
+  // Bed: a drone that opens up as cases rise, and a four-note figure on a soft organ.
   startBed() {
     if (!this.ctx || this.musicOn) return;
     this.musicOn = true;

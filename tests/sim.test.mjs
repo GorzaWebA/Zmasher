@@ -36,13 +36,13 @@ test('a case next to a civilian infects them, and they turn after the turn time'
   assert.equal(sim.kind[civ], K.TURNING, 'bitten civilian starts turning');
   assert.equal(sim.stats.infected, 1);
   runFor(sim, Math.ceil(PEOPLE.turnTime / TICK) + 2);
-  assert.equal(sim.kind[civ], K.ZOMBIE, 'turned into a case');
+  assert.equal(sim.kind[civ], K.CASE, 'turned into a case');
 });
 
 test('killing every case wins; losing most people or reaching dawn loses', () => {
   const { map, grid } = smallCity();
   const won = new Sim({ map, grid, mission: mission() });
-  for (let i = 0; i < won.n; i++) if (won.kind[i] === K.ZOMBIE) won.kind[i] = K.DEAD;
+  for (let i = 0; i < won.n; i++) if (won.kind[i] === K.CASE) won.kind[i] = K.DEAD;
   runFor(won, 20);
   assert.equal(won.state, 'won');
   assert.equal(won.result.reason, 'contained');
@@ -191,7 +191,7 @@ test('arrivals walk in on time and the city is not contained until they have', (
   const { map, grid } = smallCity();
   const sim = new Sim({ map, grid, mission: mission({ arrivals: [{ t: 3, count: 4 }] }) });
   assert.equal(sim.arrivals.length, 1);
-  for (let i = 0; i < sim.n; i++) if (sim.kind[i] === K.ZOMBIE) sim.kind[i] = K.DEAD;
+  for (let i = 0; i < sim.n; i++) if (sim.kind[i] === K.CASE) sim.kind[i] = K.DEAD;
   runFor(sim, 20);
   assert.equal(sim.state, 'running', 'no win while arrivals are still due');
   runFor(sim, 50);

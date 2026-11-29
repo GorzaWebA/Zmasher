@@ -257,6 +257,7 @@ export class Session {
         outbreaks: this.outbreaks,
         arrivals: this.arrivals,
         ghosts: this.ghosts,
+        pencil: this.pencil,
         showSpans: true,
         ...extra,
       };
@@ -307,7 +308,24 @@ export class Session {
     this.start();
   }
 
+  // Going back to the plan keeps last night in pencil: where people were infected, where it broke and which
+  // shelters fell, so the next plan is drawn over the evidence of the last one.
   backToPlan() {
+    const sim = this.sim;
+    if (sim?.result) {
+      const pts = sim.infectionPoints,
+        marks = [];
+      const every = Math.max(1, Math.ceil(pts.length / 3 / 500));
+      for (let i = 0; i < pts.length; i += 3 * every) marks.push(pts[i], pts[i + 1]);
+      const bp = sim.breakPoint();
+      this.pencil = {
+        marks,
+        broke: bp && (bp.t > 45 || sim.result.state !== 'won') ? bp : null,
+        fallen: sim.units.filter(u => !u.alive && (u.type === 'shelter' || u.type === 'gate' || u.type === 'barricade')).map(u => [u.x, u.y]),
+        state: sim.result.state,
+        time: sim.result.time,
+      };
+    }
     this.phase = 'plan';
     this.sim = null;
   }

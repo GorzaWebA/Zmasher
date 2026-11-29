@@ -160,12 +160,10 @@ export class SettingsForm {
         button(t('set.close'), () => this.close(), { cls: 'primary', key: 'Esc' }),
       ),
     ];
-    this.dim = h('div.dim', { onclick: () => this.close() });
     this.el = sheet({ cls: 'form', sec: '§6', title: t('set.title'), body });
-    ui().append(this.dim, this.el);
+    ui().append(this.el);
   }
   close() {
-    dismiss(this.dim);
     dismiss(this.el);
     this.onClose?.();
   }
@@ -180,9 +178,8 @@ export class RecordsForm {
   }
   mount() {
     this.body = h('div');
-    this.dim = h('div.dim', { onclick: () => this.close() });
     this.el = sheet({ cls: 'form', sec: '§5', title: t('rec.title'), body: [this.body] });
-    ui().append(this.dim, this.el);
+    ui().append(this.el);
     this.render();
   }
   render() {
@@ -304,7 +301,6 @@ export class RecordsForm {
     );
   }
   close() {
-    dismiss(this.dim);
     dismiss(this.el);
     this.onClose?.();
   }

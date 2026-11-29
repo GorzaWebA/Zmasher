@@ -1,6 +1,6 @@
 {
   "name": "zmasher",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Horde-defence strategy on a printed city plan. Static site, no build step.",
   "type": "module",

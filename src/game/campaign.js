@@ -143,7 +143,7 @@ export function missionForMap(map, over = {}) {
   return makeMission({
     population,
     sites,
-    budget: Math.round(population * 3.3 + sites * 263),
+    budget: Math.round((population * 3.3 + sites * 263) / 5) * 5,
     arrivals: [{ t: 120, count: 6 + sites * 2 }],
     mix: { bolter: 0.06 },
     ...over,

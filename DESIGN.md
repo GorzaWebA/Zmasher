@@ -129,7 +129,8 @@ One naming language for the county: English and Norse place-name roots, English 
 - **Each city loses at its own line** (42% in Tarnholm down to 30% in Greater Wendmouth).
 - **One standard for the county**: Adequate keeps 98 in 100 alive; Commended keeps 99 in 100 with a third of the town under a roof. The report says what was short. Score counts the living and, on top, the sheltered. Reasons for every number are in `notes/tuning.md`.
 - **Rule changes** open per city once it has been contained. **Requisition** appears once there is a point to spend.
-- **First night**: Tarnholm carries a checklist until it is contained once.
+- **First night**: Tarnholm carries a checklist until it is contained once. It ticks only what you did; steps skipped before the siren are struck through, not ticked.
+- **Last night in pencil**: back at the plan after a run, the sheet keeps a pencil trace of the night before: a light cross for every infection, a heavy cross on each shelter, gate or barricade that fell, and the break point ringed with its time. It goes when the siren sounds again. The report says what went wrong; the pencil shows it where you're about to draw.
 
 ## 11. Layout
 

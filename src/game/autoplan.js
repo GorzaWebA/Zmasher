@@ -5,7 +5,8 @@ import { spawnCivilians, pickArrivals } from '../sim/mission.js';
 import { T, CELL } from '../map/grid.js';
 import { K } from '../sim/sim.js';
 
-// Scripted planners. They are deliberately ordinary: the point is to measure the game, not to solve it.
+// Scripted planners for balance runs and the debug hooks. They follow simple rules (shelter the biggest crowds,
+// guard the approaches, close what's left) so that a win rate says something about the town, not about them.
 export function autoPlan(map, grid, mission, outbreaks, strategy = 'sensible', seed = 1, budgetMul = 1) {
   const rng = new Rng('auto:' + strategy + ':' + seed);
   let budget = Math.round(mission.budget * budgetMul);
@@ -104,13 +105,13 @@ export function autoCallIns(sim, owner = 0) {
       bs = late && hunter ? 0 : 6;
     for (let k = 0; k < sim.zcount; k += 3) {
       const i = sim.zlist[k];
-      if (sim.kind[i] !== K.ZOMBIE) continue;
+      if (sim.kind[i] !== K.CASE) continue;
       let z = 0,
         c = 0;
       const r = ABILITIES[id].blast || ABILITIES[id].radius || 30;
       sim.hash.each(sim.x[i], sim.y[i], r, j => {
         if ((sim.x[j] - sim.x[i]) ** 2 + (sim.y[j] - sim.y[i]) ** 2 > r * r) return false;
-        if (sim.kind[j] === K.ZOMBIE) z++;
+        if (sim.kind[j] === K.CASE) z++;
         else if (sim.kind[j] === K.CIV) c++;
         return false;
       });

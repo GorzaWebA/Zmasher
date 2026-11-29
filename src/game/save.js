@@ -2,7 +2,7 @@ import { hashString } from '../core/rng.js';
 
 const KEY = 'zmasher.binder.v1';
 
-export const DEFAULT_SETTINGS = { lang: null, master: 0.8, music: 0.55, effects: 0.85, cb: false, reduced: null, uiScale: 1, fps: false };
+export const DEFAULT_SETTINGS = { lang: null, master: 0.8, music: 0.55, effects: 0.85, cb: false, reduced: null, uiScale: 1 };
 
 function fresh() {
   return {

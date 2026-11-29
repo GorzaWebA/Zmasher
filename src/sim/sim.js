@@ -9,7 +9,7 @@ import { pickOutbreaks, spawnCivilians, pickArrivals } from './mission.js';
 import { applyMutators } from './mutators.js';
 
 // PENDING slots belong to cases that haven't arrived along the roads yet.
-export const K = { CIV: 0, ZOMBIE: 1, TURNING: 2, DEAD: 3, SHELTERED: 4, PENDING: 5 };
+export const K = { CIV: 0, CASE: 1, TURNING: 2, DEAD: 3, SHELTERED: 4, PENDING: 5 };
 const CALM = 0,
   ALERT = 1;
 const STEP = 10;
@@ -146,7 +146,7 @@ export class Sim {
         this.x[k] = this.px[k] = x;
         this.y[k] = this.py[k] = y;
         const roll = rng.next();
-        this.makeZombie(k, roll < (mix.lump || 0) ? 2 : roll < (mix.lump || 0) + (mix.bolter || 0) ? 1 : 0);
+        this.makeCase(k, roll < (mix.lump || 0) ? 2 : roll < (mix.lump || 0) + (mix.bolter || 0) ? 1 : 0);
       }
     }
 
@@ -216,8 +216,8 @@ export class Sim {
     );
   }
 
-  makeZombie(i, type) {
-    this.kind[i] = K.ZOMBIE;
+  makeCase(i, type) {
+    this.kind[i] = K.CASE;
     this.sub[i] = type;
     this.hp[i] = PEOPLE[ZNAMES[type]].hp * this.rules.zHp;
     this.timer[i] = 0;
@@ -479,19 +479,19 @@ export class Sim {
     }
 
     const kind = this.kind;
-    this.hash.build(n, x, y, i => kind[i] === K.CIV || kind[i] === K.ZOMBIE || kind[i] === K.TURNING);
+    this.hash.build(n, x, y, i => kind[i] === K.CIV || kind[i] === K.CASE || kind[i] === K.TURNING);
     let zc = 0;
-    for (let i = 0; i < n; i++) if (kind[i] === K.ZOMBIE) this.zlist[zc++] = i;
+    for (let i = 0; i < n; i++) if (kind[i] === K.CASE) this.zlist[zc++] = i;
     this.zcount = zc;
 
     const phase = this.tick % 10;
     if (this.fieldsDirty) {
-      this.solveZombieField();
+      this.solveCaseField();
       this.solveDangerField();
       this.solveCivField();
       this.solveHoldFields();
       this.fieldsDirty = false;
-    } else if (phase === 0) this.solveZombieField();
+    } else if (phase === 0) this.solveCaseField();
     else if (phase === 4) this.solveDangerField();
     else if (this.tick % 20 === 7) this.solveCivField();
     else if (this.tick % 40 === 13) this.solveHoldFields();
@@ -500,7 +500,7 @@ export class Sim {
     this.spawnArrivals();
     this.updateEffects(dt);
     this.updateCivilians(dt);
-    this.updateZombies(dt);
+    this.updateCases(dt);
     this.updateUnits(dt);
     this.updateTroops(dt);
     this.updateShells(dt);
@@ -535,14 +535,14 @@ export class Sim {
         this.x[i] = this.px[i] = x;
         this.y[i] = this.py[i] = y;
         const roll = this.rng.next();
-        this.makeZombie(i, roll < (mix.lump || 0) ? 2 : roll < (mix.lump || 0) + (mix.bolter || 0) ? 1 : 0);
+        this.makeCase(i, roll < (mix.lump || 0) ? 2 : roll < (mix.lump || 0) + (mix.bolter || 0) ? 1 : 0);
       }
       this.event('arrivals', { count: a.count, road: a.road }, a.x, a.y, 'bad');
       this.fieldsDirty = true;
     }
   }
 
-  solveZombieField() {
+  solveCaseField() {
     const { zEnter, pass, walkable, blocker, n } = this;
     for (let c = 0; c < zEnter.length; c++) zEnter[c] = pass[c] ? STEP : walkable[c] && blocker[c] >= 0 ? WALL_BASH_COST : INF;
     const src = [],
@@ -694,7 +694,7 @@ export class Sim {
         this.vy[i] *= 0.8;
         if (this.timer[i] <= 0) {
           const mix = this.mission.mix || {};
-          this.makeZombie(i, rng.chance((mix.bolter || 0) * 0.5) ? 1 : 0);
+          this.makeCase(i, rng.chance((mix.bolter || 0) * 0.5) ? 1 : 0);
           this.fx.push({ k: 'turned', x: x[i], y: y[i] });
         }
         continue;
@@ -785,7 +785,7 @@ export class Sim {
         let rx = 0,
           ry = 0;
         hash.each(x[i], y[i], P.panicRadius, j => {
-          if (kind[j] !== K.ZOMBIE) return false;
+          if (kind[j] !== K.CASE) return false;
           const ex = x[i] - x[j],
             ey = y[i] - y[j],
             d2 = ex * ex + ey * ey;
@@ -822,7 +822,7 @@ export class Sim {
       sy = 0,
       cnt = 0;
     hash.each(x[i], y[i], R, j => {
-      if (j === i || kind[j] === K.ZOMBIE) return false;
+      if (j === i || kind[j] === K.CASE) return false;
       const ex = x[i] - x[j],
         ey = y[i] - y[j];
       if (ex > R || ex < -R || ey > R || ey < -R) return false;
@@ -848,12 +848,12 @@ export class Sim {
     }
   }
 
-  updateZombies(dt) {
+  updateCases(dt) {
     const { kind, x, y, sub, hash, grid, rng } = this;
     const rules = this.rules;
     for (let k = 0; k < this.zcount; k++) {
       const i = this.zlist[k];
-      if (kind[i] !== K.ZOMBIE) continue;
+      if (kind[i] !== K.CASE) continue;
       const Z = PEOPLE[ZNAMES[sub[i]]];
       this.timer[i] -= dt;
       const c = cellAt(grid, x[i], y[i]);
@@ -962,14 +962,14 @@ export class Sim {
         }
       }
     }
-    // Zombies only push each other weakly, so a horde packs into a street instead of spreading out.
+    // Cases only push each other weakly, so a horde packs into a street instead of spreading out.
     for (let k = 0; k < this.zcount; k++) {
       const i = this.zlist[k];
-      if (kind[i] !== K.ZOMBIE) continue;
+      if (kind[i] !== K.CASE) continue;
       let sx = 0,
         sy = 0;
       hash.each(x[i], y[i], 2, j => {
-        if (j === i || kind[j] !== K.ZOMBIE) return false;
+        if (j === i || kind[j] !== K.CASE) return false;
         const ex = x[i] - x[j],
           ey = y[i] - y[j],
           d2 = ex * ex + ey * ey;
@@ -1062,7 +1062,7 @@ export class Sim {
     const best = [];
     for (let k = 0; k < this.zcount; k++) {
       const i = zlist[k];
-      if (this.kind[i] !== K.ZOMBIE) continue;
+      if (this.kind[i] !== K.CASE) continue;
       const d2 = (x[i] - u.x) ** 2 + (y[i] - u.y) ** 2;
       if (d2 > r2) continue;
       if (best.length < 5) {
@@ -1091,8 +1091,8 @@ export class Sim {
     return true;
   }
 
-  damageZombie(i, dmg, src) {
-    if (this.kind[i] !== K.ZOMBIE) return;
+  damageCase(i, dmg, src) {
+    if (this.kind[i] !== K.CASE) return;
     this.hp[i] -= dmg;
     if (this.hp[i] <= 0) {
       this.kind[i] = K.DEAD;
@@ -1113,7 +1113,7 @@ export class Sim {
     u.aimY = this.y[i];
     u.ang = Math.atan2(ty - u.y, tx - u.x);
     this.stats.shots++;
-    if (hit && this.damageZombie(i, def.dmg * dmgMul, u.type)) u.kills = (u.kills || 0) + 1;
+    if (hit && this.damageCase(i, def.dmg * dmgMul, u.type)) u.kills = (u.kills || 0) + 1;
     if (u.noiseCd <= 0 && def.noise) {
       this.noises.push([u.x, u.y, def.noise]);
       u.noiseCd = 1.5;
@@ -1186,7 +1186,7 @@ export class Sim {
             live++;
             let trig = false;
             this.hash.each(m.x, m.y, def.trigger, j => {
-              if (this.kind[j] === K.ZOMBIE && (this.x[j] - m.x) ** 2 + (this.y[j] - m.y) ** 2 < def.trigger * def.trigger) {
+              if (this.kind[j] === K.CASE && (this.x[j] - m.x) ** 2 + (this.y[j] - m.y) ** 2 < def.trigger * def.trigger) {
                 trig = true;
                 return true;
               }
@@ -1220,7 +1220,7 @@ export class Sim {
     const stride = Math.max(1, Math.floor(this.zcount / 60));
     for (let k = this.tick % stride; k < this.zcount; k += stride) {
       const i = this.zlist[k];
-      if (this.kind[i] !== K.ZOMBIE) continue;
+      if (this.kind[i] !== K.CASE) continue;
       const zx = this.x[i],
         zy = this.y[i];
       const d2 = (zx - u.x) ** 2 + (zy - u.y) ** 2;
@@ -1231,7 +1231,7 @@ export class Sim {
       this.hash.each(zx, zy, def.blast, j => {
         const d = (this.x[j] - zx) ** 2 + (this.y[j] - zy) ** 2;
         if (d > def.blast * def.blast) return false;
-        if (this.kind[j] === K.ZOMBIE) zs++;
+        if (this.kind[j] === K.CASE) zs++;
         else if (this.kind[j] === K.CIV || this.kind[j] === K.TURNING) cs++;
         return false;
       });
@@ -1270,7 +1270,7 @@ export class Sim {
     this.hash.each(x, y, r, j => {
       const d = Math.hypot(this.x[j] - x, this.y[j] - y);
       if (d > r) return false;
-      if (this.kind[j] === K.ZOMBIE) this.damageZombie(j, dmg * (1 - (0.5 * d) / r), src);
+      if (this.kind[j] === K.CASE) this.damageCase(j, dmg * (1 - (0.5 * d) / r), src);
       else if ((this.kind[j] === K.CIV || this.kind[j] === K.TURNING) && d < r * 0.8) {
         if (this.kind[j] === K.CIV) {
           this.stats.ownFire++;
@@ -1302,10 +1302,10 @@ export class Sim {
     }
     for (let i = 0; i < this.n; i++) {
       const k = this.kind[i];
-      if (k !== K.CIV && k !== K.ZOMBIE && k !== K.TURNING) continue;
+      if (k !== K.CIV && k !== K.CASE && k !== K.TURNING) continue;
       if (!cells.has(cellAt(this.grid, this.x[i], this.y[i]))) continue;
       if (k === K.CIV) this.stats.drowned++;
-      if (k === K.ZOMBIE) this.stats.killedZ++;
+      if (k === K.CASE) this.stats.killedZ++;
       this.kind[i] = K.DEAD;
       this.fx.push({ k: 'splash', x: this.x[i], y: this.y[i] });
     }
@@ -1365,7 +1365,7 @@ export class Sim {
             const t = this.findTarget({ x: e.vx, y: e.vy, block: -1 }, def.range, false);
             if (t >= 0) {
               this.fx.push({ k: 'shot', x1: e.vx, y1: e.vy, x2: this.x[t], y2: this.y[t], unit: 'rotor' });
-              this.damageZombie(t, def.dmg, 'rotor');
+              this.damageCase(t, def.dmg, 'rotor');
               this.stats.shots++;
               e.cd = def.reload;
             } else e.cd = 0.2;
@@ -1383,7 +1383,7 @@ export class Sim {
             const d2 = (this.x[j] - e.x) ** 2 + (this.y[j] - e.y) ** 2;
             if (d2 > r * r) return false;
             this.slow[j] = def.slow;
-            if (this.kind[j] === K.ZOMBIE) this.damageZombie(j, def.dps * dt, 'blanket');
+            if (this.kind[j] === K.CASE) this.damageCase(j, def.dps * dt, 'blanket');
             return false;
           });
           if (e.life <= 0) e.done = true;
@@ -1481,8 +1481,8 @@ export class Sim {
       }
     }
     this.hash.each(e.vx, e.vy, 4, j => {
-      if (this.kind[j] === K.ZOMBIE && Math.hypot(this.x[j] - e.vx, this.y[j] - e.vy) < 4)
-        this.damageZombie(j, this.sub[j] === 2 ? 40 * dt * 20 : 999, 'tincan');
+      if (this.kind[j] === K.CASE && Math.hypot(this.x[j] - e.vx, this.y[j] - e.vy) < 4)
+        this.damageCase(j, this.sub[j] === 2 ? 40 * dt * 20 : 999, 'tincan');
       return false;
     });
     e.cd -= dt;
@@ -1490,7 +1490,7 @@ export class Sim {
       const t = this.findTarget({ x: e.vx, y: e.vy, block: -1 }, def.range);
       if (t >= 0) {
         this.fx.push({ k: 'shot', x1: e.vx, y1: e.vy, x2: this.x[t], y2: this.y[t], unit: 'tincan' });
-        this.damageZombie(t, def.dmg, 'tincan');
+        this.damageCase(t, def.dmg, 'tincan');
         e.cd = def.reload;
         if (!e.noiseCd || e.noiseCd < this.time) {
           this.noises.push([e.vx, e.vy, 140]);
@@ -1500,7 +1500,7 @@ export class Sim {
     }
     let bites = 0;
     this.hash.each(e.vx, e.vy, 5, j => {
-      if (this.kind[j] === K.ZOMBIE && Math.hypot(this.x[j] - e.vx, this.y[j] - e.vy) < 5) bites++;
+      if (this.kind[j] === K.CASE && Math.hypot(this.x[j] - e.vx, this.y[j] - e.vy) < 5) bites++;
       return false;
     });
     e.hp -= bites * 9 * dt;
@@ -1520,7 +1520,7 @@ export class Sim {
       if (target >= 0) {
         if (t.cd <= 0) {
           this.fx.push({ k: 'shot', x1: t.x, y1: t.y, x2: this.x[target], y2: this.y[target], unit: 'drop' });
-          if (this.rng.chance(0.8)) this.damageZombie(target, def.dmg, 'drop');
+          if (this.rng.chance(0.8)) this.damageCase(target, def.dmg, 'drop');
           this.stats.shots++;
           t.cd = def.reload;
           t.ang = Math.atan2(this.y[target] - t.y, this.x[target] - t.x);
@@ -1564,7 +1564,7 @@ export class Sim {
         case K.CIV:
           civ++;
           break;
-        case K.ZOMBIE:
+        case K.CASE:
           z++;
           break;
         case K.TURNING:

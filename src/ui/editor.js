@@ -1,10 +1,10 @@
 import { h, sheet, button, dismiss, toast, copyText, ui } from './dom.js';
-import { t } from '../i18n/i18n.js';
+import { t, fmt } from '../i18n/i18n.js';
 import { generateCity } from '../map/citygen.js';
 import { buildGrid, T, CELL } from '../map/grid.js';
 import { slimMap, fattenMap, encodeShare, decodeShare } from '../map/codec.js';
 import { closestOnPolyline, pointInPoly, chaikin, simplify } from '../core/geom.js';
-import { StreetNamer } from '../map/names.js';
+import { StreetNamer, cityName } from '../map/names.js';
 import { load, save } from '../game/save.js';
 import { missionForMap } from '../game/campaign.js';
 import { audio } from '../audio/audio.js';
@@ -33,11 +33,11 @@ export class EditorScreen {
     this.mission = this.defaultMission(seed);
   }
   blank() {
-    const stamp = new Date().toISOString().slice(5, 10).replace('-', '');
+    const seed = 'blank-' + Date.now().toString(36);
     this.map = {
       v: 1,
-      name: `Sheet ${stamp}`,
-      seed: 'blank-' + Date.now().toString(36),
+      name: cityName(seed),
+      seed,
       style: 'custom',
       w: 1000,
       h: 720,
@@ -70,18 +70,18 @@ export class EditorScreen {
     const seed = h('input', { type: 'text', value: 'Brennwick', maxlength: 32, 'aria-label': t('ed.seed') });
     seed.addEventListener('keydown', e => e.stopPropagation());
     const num = (key, min, max, step) => {
+      // Typed like any other figure on the forms: thin-space thousands, rounded to the field's step.
       const el = h('input', {
-        type: 'number',
-        min,
-        max,
-        step,
-        value: key === 'timeLimit' ? this.mission[key] / 60 : this.mission[key],
+        type: 'text',
+        inputmode: 'numeric',
+        value: fmt(key === 'timeLimit' ? this.mission[key] / 60 : this.mission[key]),
         'aria-label': key,
       });
       el.addEventListener('keydown', e => e.stopPropagation());
       el.addEventListener('change', () => {
-        let v = Math.max(min, Math.min(max, Number(el.value) || min));
-        el.value = v;
+        const typed = Number(el.value.replace(/[^\d]/g, '')) || min;
+        const v = Math.max(min, Math.min(max, Math.round(typed / step) * step));
+        el.value = fmt(v);
         this.mission[key] = key === 'timeLimit' ? v * 60 : v;
         this.persist();
       });
@@ -360,7 +360,7 @@ export class EditorScreen {
                 this.mission = p.mission;
               } else if (p.k === 'g') {
                 this.map = generateCity({ seed: p.seed, style: p.style, w: p.w, h: p.h });
-                this.mission = { name: this.map.name, population: 640, budget: 2400, timeLimit: 360, sites: [] };
+                this.mission = this.defaultMission(this.map.name);
               }
               this.closeDialog();
               this.rebuild(true);

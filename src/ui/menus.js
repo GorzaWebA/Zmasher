@@ -9,7 +9,10 @@ import { audio } from '../audio/audio.js';
 import { symbolSVG } from '../render/symbols.js';
 import { ABILITY_ORDER } from '../sim/defs.js';
 
-// Title: the binder's contents page. Every row on the right says where that section stands.
+export const VERSION = '1.1';
+
+// Title: the binder's contents page. The campaign is what most visits are for, so it leads with the next file
+// to open and a box per town; the other five sections sit below as a small index, each with its standing.
 export class CoverScreen {
   constructor(app) {
     this.app = app;
@@ -37,29 +40,34 @@ export class CoverScreen {
       ['6', 'cover.settings', t('cover.settings.r', { lang, vol: Math.round(d.settings.master * 100) }), () => this.app.openSettings()],
     ];
     this.rows = rows;
+    const nextCity = CITIES.find(c => !d.progress[c.id]?.cleared);
+    const open = fn => () => {
+      audio.unlock();
+      audio.ui('page');
+      fn();
+    };
+    const marks = h(
+      'span.marks',
+      { role: 'img', 'aria-label': rows[0][2] },
+      CITIES.map(c => h(`i${d.progress[c.id]?.cleared ? '.on' : ''}`, { title: c.name })),
+    );
     const toc = h(
-      'ol.toc',
+      'ol.toc.contents',
       null,
-      rows.map(([n, key, right, fn]) =>
+      h(
+        'li.first',
+        null,
         h(
-          'li',
-          null,
-          h(
-            'button',
-            {
-              type: 'button',
-              onclick: () => {
-                audio.unlock();
-                audio.ui('page');
-                fn();
-              },
-            },
-            h('span.n', null, '§' + n),
-            h('span.t', null, t(key)),
-            h('span.lead'),
-            h('span.r', null, right),
-          ),
+          'button',
+          { type: 'button', onclick: open(rows[0][3]) },
+          h('span.n', null, '§1'),
+          h('span.t', null, t('cover.campaign')),
+          marks,
+          h('span.r', null, nextCity ? t('cover.next', { city: nextCity.name }) : t('cover.allDone')),
         ),
+      ),
+      rows.slice(1).map(([n, key, right, fn]) =>
+        h('li', null, h('button', { type: 'button', onclick: open(fn) }, h('span.n', null, '§' + n), h('span.t', null, t(key)), h('span.r', null, right))),
       ),
     );
     const body = [
@@ -68,7 +76,7 @@ export class CoverScreen {
       h('p.sub', null, t('cover.sub')),
       h('p.issued', null, t('cover.issued')),
       toc,
-      h('div.cover-foot', null, h('span', null, t('cover.foot')), h('span.mono', null, 'v1.1')),
+      h('div.cover-foot', null, h('span', null, t('cover.foot')), h('span.mono', null, 'v' + VERSION)),
     ];
     this.el = h('section.sheet.cover.enter', { role: 'region', 'aria-label': 'Zmasher' }, h('div.sheet-body', null, body));
     this.note = h('aside.cover-note.enter', null, h('b', null, t('cover.note.title')), t('cover.note'));
@@ -349,7 +357,7 @@ export class AnyCityScreen {
     this.input = input;
     const tabs = (key, opts, cur, set) =>
       h(
-        'div.tabs',
+        opts.length > 3 ? 'div.tabs.grid' : 'div.tabs',
         { role: 'group', 'aria-label': t(key) },
         opts.map(([v, label]) =>
           h(

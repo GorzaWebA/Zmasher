@@ -192,7 +192,7 @@ class App {
     const style = new Rng(seed).pick(['river', 'port', 'hill', 'junction']);
     const { map, grid } = this.city({ seed, style, w: 1150, h: 800 });
     const mission = missionForMap(map, { seed, sites: 3, casesPerSite: 9, failBelow: 0.2, abilities: { lowpass: 1, blanket: 1, drop: 1 } });
-    const plan = autoPlan(map, grid, mission, pickOutbreaks(map, grid, mission), 'sensible', 3);
+    const plan = autoPlan(map, grid, mission, pickOutbreaks(map, grid, mission), ['balanced', 'turtle', 'sensible'][this.attractN % 3], this.attractN);
     this.attract = new Sim({ map, grid, mission, plan });
     this.attractAcc = 0;
     this.showMap(map, grid);
@@ -232,7 +232,7 @@ class App {
     this.showMap(map, grid);
     this.previewView = { outbreaks, arrivals, ghosts: spawnCivilians(map, grid, mission.population, new Rng('preview'), outbreaks).flat() };
     this.fitTo({
-      wide: { left: Math.min(420, innerWidth * 0.39), right: Math.min(300, innerWidth * 0.3) },
+      wide: { left: Math.min(400, innerWidth * 0.38) + 26, right: Math.min(440, innerWidth * 0.44) + 26 },
       portrait: { top: 96, bottom: innerHeight * 0.52 },
       side: { left: Math.min(330, innerWidth * 0.4), right: Math.min(410, innerWidth * 0.48) },
     });
@@ -469,7 +469,7 @@ class App {
   }
 }
 
-// Hooks for tools/shots.mjs and tools/perf runs, only with ?debug in the URL.
+// Hooks for tools/shots.mjs, tools/clip.mjs and tools/ship-check.mjs, only with ?debug in the URL.
 if (params.has('debug')) {
   Object.assign(App.prototype, {
     debugPlan(strategy = 'balanced', variant = 1) {
