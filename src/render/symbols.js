@@ -43,6 +43,19 @@ export const SYMBOLS = {
   mines: { frame: 'square', stroke: ['M3 17 L21 17'], solid: [disc(6.5, 12, 2.6), disc(12, 12, 2.6), disc(17.5, 12, 2.6)] },
   // A block of explosive, its wire, and the plunger.
   charge: { frame: 'square', stroke: ['M11 14 C15 14 14 8 18 8', 'M15.5 4.5 L21 4.5', 'M18.2 4.5 L18.2 8'], solid: ['M3 10 L11 10 L11 18 L3 18 Z'] },
+  // A landing pad: the painted ring and the letter every pilot looks for, in the colour of safety.
+  evac: {
+    frame: 'square',
+    stroke: [ring(12, 12, 8.2)],
+    solid: [],
+    safe: ['M8 7 L10.6 7 L10.6 17 L8 17 Z', 'M13.4 7 L16 7 L16 17 L13.4 17 Z', 'M10.6 10.8 L13.4 10.8 L13.4 13.2 L10.6 13.2 Z'],
+  },
+  // A loudspeaker horn on a pole, two rings of sound coming off it.
+  decoy: {
+    frame: 'square',
+    stroke: ['M6 11.5 L6 20.5', 'M3 20.5 L9 20.5', 'M17.2 6.8 C19 8.4 19 10.6 17.2 12.2', 'M19.6 4.4 C23 7.4 23 11.6 19.6 14.6'],
+    solid: ['M3.5 7.5 L7.5 7.5 L14.5 3.5 L14.5 15.5 L7.5 11.5 L3.5 11.5 Z'],
+  },
   // A trestle: heavy top bar, splayed legs.
   barricade: { frame: 'square', stroke: ['M7 12 L4.5 20', 'M7 12 L9.5 20', 'M17 12 L14.5 20', 'M17 12 L19.5 20'], solid: ['M3 8 L21 8 L21 12 L3 12 Z'] },
   // A field gate: one heavy hanging post, two rails and a brace.

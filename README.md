@@ -5,7 +5,7 @@
 <p align="center"><img src="docs/readme/stamps.png" alt="Form ZM-83. Works offline. No install, no build step. Phone or desktop. English, Polish, German. MIT licence." width="100%"></p>
 
 <p align="center">
-<a href="#how-to-play">How to play</a>&nbsp;&nbsp;/&nbsp;&nbsp;<a href="#controls">Controls</a>&nbsp;&nbsp;/&nbsp;&nbsp;<a href="#the-county">The county</a>&nbsp;&nbsp;/&nbsp;&nbsp;<a href="#key-to-symbols">Key to symbols</a>&nbsp;&nbsp;/&nbsp;&nbsp;<a href="#whats-in-it">What's in it</a>&nbsp;&nbsp;/&nbsp;&nbsp;<a href="#run-it-locally">Run it</a>&nbsp;&nbsp;/&nbsp;&nbsp;<a href="#credits-and-legal">Credits</a>
+<a href="#how-to-play">How to play</a>&nbsp;&nbsp;/&nbsp;&nbsp;<a href="#controls">Controls</a>&nbsp;&nbsp;/&nbsp;&nbsp;<a href="#the-county">The county</a>&nbsp;&nbsp;/&nbsp;&nbsp;<a href="#county-watch">County watch</a>&nbsp;&nbsp;/&nbsp;&nbsp;<a href="#key-to-symbols">Key to symbols</a>&nbsp;&nbsp;/&nbsp;&nbsp;<a href="#whats-in-it">What's in it</a>&nbsp;&nbsp;/&nbsp;&nbsp;<a href="#run-it-locally">Run it</a>&nbsp;&nbsp;/&nbsp;&nbsp;<a href="#credits-and-legal">Credits</a>
 </p>
 
 > You are the duty officer for a county civil-defence office in 1983. A case has been confirmed on a street you can name. You have one allocation, a printed plan of the town, and until the siren sounds to decide where the shelters go, who guards the doors and which bridge comes down.
@@ -26,7 +26,7 @@ The short version:
 
 1. Open a case file. The red rings are the outbreak; the briefing says what else is coming and when.
 2. Spend the allocation. Shelters go on buildings where people stand. Posts and the Long Watch go on roofs between the cases and the shelters.
-3. Barricades and gates close streets. A charge on a bridge drops it.
+3. Barricades and gates close streets. A charge on a bridge drops it. A landing ground gets people out by helicopter; a decoy horn pulls cases away from them.
 4. Draw corridors to steer people, and hold points to keep them put.
 5. Sound the siren. From then on you only have call-ins and the speed controls.
 6. Put down every case, including the ones that arrive later, before dawn.
@@ -37,7 +37,7 @@ The short version:
 | Action | Mouse and keyboard | Touch |
 | --- | --- | --- |
 | Pan, zoom | Drag, wheel, or <kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> and <kbd>+</kbd> <kbd>−</kbd> | One-finger drag, pinch |
-| Pick a tool | Click it in the tray, or <kbd>1</kbd> to <kbd>9</kbd>, <kbd>C</kbd> corridor, <kbd>H</kbd> hold point | Tap it in the tray |
+| Pick a tool | Click it in the tray, or <kbd>1</kbd> to <kbd>9</kbd> and <kbd>0</kbd>, <kbd>C</kbd> corridor, <kbd>H</kbd> hold point | Tap it in the tray |
 | Place | Click the map; <kbd>Enter</kbd> confirms the preview | Tap twice: once to see it, once to place it |
 | Inspect or remove | Click a placed symbol; <kbd>Delete</kbd> removes it | Tap, or long-press for the card |
 | Undo, redo | <kbd>Ctrl</kbd>+<kbd>Z</kbd>, <kbd>Ctrl</kbd>+<kbd>Y</kbd> | Arrow buttons beside the siren |
@@ -53,17 +53,27 @@ Six towns, each with its own layout and its own problem. Containing one earns re
 
 <p align="center"><img src="docs/readme/county.jpg" alt="The six campaign towns as small printed plans with their outbreak sites ringed in red: Tarnholm, a market town split by the Tarn; Lisby-on-Wend, the old town in a bend of the Wend; Kesby Junction, where two railway lines cross; Marrowgate, docks and piers at the mouth of the Lyde; Rookhythe Heights, where two rivers meet below a hill; Greater Wendmouth, the county seat." width="100%"></p>
 
+## County watch
+
+**§2 County watch** is the long game: a fresh county of nine towns, ten nights and one officer. Each night you pick one town where cases are reported and play it. Every town you didn't pick is worse by morning: reported becomes spreading, spreading becomes fallen. A fallen town sends first cases down its roads to the towns next to it, and new reports turn up anywhere. Keep the county for ten nights; lose five towns and it's handed to the army.
+
+You don't choose your kit. Shelters and Wardens' Posts come every night, and the county office draws three more units and two call-ins for the evening, the same for every town. A night on watch can't be replayed, and a commended night frees wardens to clear the reports in the towns next door.
+
+<p align="center"><img src="docs/readme/watch.png" alt="The county watch page after four nights: nine towns on a sketch map joined by dashed roads, three ticked blue as held, one filled red as fallen with its roads in red, two ringed in red with cases reported or spreading. Beside it, what happened after night four and the units the county can send tonight." width="100%"></p>
+
 ## Key to symbols
 
-Nine things to build, six to call in, two ways to steer the crowd. Every symbol is drawn in code and stamped on the plan at the scale of the map.
+Eleven things to build, six to call in, two ways to steer the crowd. Every symbol is drawn in code and stamped on the plan at the scale of the map.
 
-<p align="center"><img src="docs/readme/legend.png" alt="Key to symbols. Build: Shelter 260, Wardens' Post 340, Long Watch 410, Hotbox 515, Mortar Section 620, Barricade 70, Gate 135, Mine Strip 180, Charge 95. Call in: Low Pass, Rotor Six, Drop Squad, Lance, Grey Blanket, Tin Can. Steer: Corridor and Hold point." width="100%"></p>
+<p align="center"><img src="docs/readme/legend.png" alt="Key to symbols. Build: Shelter 260, Landing Ground 300, Wardens' Post 340, Long Watch 410, Hotbox 515, Mortar Section 620, Barricade 70, Gate 135, Mine Strip 180, Charge 95, Decoy Horn 150. Call in: Low Pass, Rotor Six, Drop Squad, Lance, Grey Blanket, Tin Can. Steer: Corridor and Hold point." width="100%"></p>
 
 ## What's in it
 
 **Crowds that behave like crowds.** Up to about 1,500 people and cases move at once. People head for the nearest shelter with room by the route with the fewest cases on it, take a while to believe the siren, tire when they run, and, with nowhere to go, run only from what they can see. Shelters hold what their building holds, from 58 people in a corner shop to 160 in a church hall, and they're known by their building: St Bride's Church, or 14 Weaver Street.
 
-**Last night in pencil.** Go back to the plan after a run and the sheet still carries the night before: a light cross where each person was infected, a heavy cross on every shelter or gate that fell, and the break point ringed with its time. You redraw the plan over the evidence.
+**Get them out, or draw them off.** A landing ground goes on a square or a wide junction. People queue beside it in the open, and a helicopter lifts out up to 20 at a time, the first 45 seconds after the siren and every 55 after that. Anyone lifted out is safe for good, but the queue has no walls. A decoy horn sounds for a minute from the siren: cases within 64 m go for it instead of people, and those further out go for it unless someone is a good deal nearer. Put mines round it, or rule a Low Pass across it. The decoy horn opens on Lisby-on-Wend and the landing ground on Kesby Junction; both are in every town after that.
+
+**Last night in pencil.** Go back to the plan after a run and the sheet still carries the night before: a light cross where each person was infected, a heavy cross on every shelter, landing ground or gate that fell, and the break point ringed with its time. You redraw the plan over the evidence.
 
 **One standard for the county.** Contain a town and it passes. Keep 98 in 100 alive and it's Adequate. Keep 99 in 100 with a third of the town under a roof and the office commends you. The report tells you what was short.
 
@@ -120,8 +130,8 @@ src/main.js                               app shell, screens, saves, debug hooks
 src/sim/                                  fixed-step simulation: people, cases, units, call-ins, rule changes
 src/map/                                  town generator, street names, grid, OpenStreetMap import, share codes
 src/render/                               canvas renderer, camera, symbols, effects, palette
-src/game/                                 campaign, session, scripted planners, records
-src/ui/                                   contents page, case files, planning HUD, report, editor, forms
+src/game/                                 campaign, county watch, session, scripted planners, records
+src/ui/                                   contents page, case files, county watch, planning HUD, report, editor, forms
 src/audio/                                WebAudio synth voices and the motif
 src/i18n/                                 English, Polish, German
 tests/                                    node:test suites for the simulation, maps, saves and campaign
@@ -135,6 +145,8 @@ DESIGN.md                                 palette, type, symbols, motion, sound,
 ## Credits and legal
 
 Zmasher is an independent homage to the mechanics of *Zombies Aren't Real* by Jogamedev. It is not affiliated with or endorsed by Jogamedev, and no assets, names, maps or text were taken from that game.
+
+The county watch, the landing ground and the decoy horn borrow ideas from *Atom Zombie Smasher* by Blendo Games: a strategic map where neglected towns get worse, a random draw of units each night, helicopter evacuation and bait. Only the ideas were borrowed; the names, art, rules and numbers here are this game's own, and it isn't affiliated with or endorsed by Blendo Games.
 
 Real-street maps, when you ask for them, come from OpenStreetMap: © OpenStreetMap contributors, available under the Open Database Licence. The game shows the attribution on the plan whenever those streets are on screen.
 

@@ -44,12 +44,32 @@ Each multiplier is twice the survival the rule cost the planners across all six 
 
 Each improvement is meant to be worth about one extra unit, in round steps of ten per cent: +10% allocation, +20% Long Watch range, +20% shelter room and +30% door strength, +30% Hotbox cooling, +40% mortar spotting and Wardens' Post toughness, one more Low Pass, faster reactions to the siren. The balance tool doesn't run upgrades yet.
 
+## Landing ground (measured against one planner)
+
+300, a queue of 30, up to 20 lifted every 55 s from 45 s after the siren. The first lift comes after most people have believed the siren and walked, so a pad near a crowd is full by then; 20 of 30 leaves some waiting, so the pad stays a target between flights. Over a six-minute night that's at most six flights, about 120 people: a big shelter's worth for a little more than a shelter's price, paid for with a queue that has no walls. A pad goes on open ground only (17 of the 25 cells round it walkable), so about a third of the streets in a town will take one.
+
+It started at 24 every 50 s. With that, the `airlift` planner won five Kesby nights in eight where no other planner won more than one; at 20 every 55 it wins three. Raising the price to 380 instead did the same; keeping the price and slowing the helicopter keeps the pad something you can afford next to a shelter.
+
+## Decoy horn (measured against one planner)
+
+150, about two barricades. It sounds for 60 s from the siren, pulls every case within 64 m that isn't already on someone, and makes the rest prefer it to a person up to 60 m nearer. Cases knock it at 0.3 of the usual rate, so a handful mill round it for the whole minute and a horde of a dozen has it down in about 20 s.
+
+It started at 75 s with a 90 m lead, and with it the `airlift` plan (decoys ringed with mines, nothing else new) won six Lisby-on-Wend nights in eight against a best of three for every other planner. At 60 s and 60 m it wins three; at 50 s and 45 m, one. On Kesby Junction, with the earlier numbers, taking out the decoys lost all three test nights (36% alive on average), taking out the landing grounds lost all three (35%), and taking out the call-ins won one (58%): each part matters and none wins alone. A person may still find the combination too easy; the first thing to try is a shorter horn, not a higher price.
+
+## County watch (simulated)
+
+Nine towns, ten nights, five fallen to lose. A town not visited goes up one level a night, so a report left twice falls. A fallen town gives each quiet neighbour a 30% chance of a first report each night, and there's a 45% chance of a new report somewhere (certain if nothing is reported). A commended night clears the reports next door.
+
+Those numbers were set by running the rules alone: 1 500 counties per win rate, going to the worst town each night. Winning every night keeps all nine towns. Nine nights in ten keeps the county 86% of the time with about seven towns standing; three in four, 54%; three in five, 24%; under half, 5%. `tests/watch.test.mjs` checks that three in four lands between 35% and 75%.
+
+A watch night grows with the night and the town's level: 5 cases a site plus 0.3 a night, 15% more and an extra site once it's spreading, arrivals from night four, an allocation of 3.9 a head plus 300 a site. The bots win about half of the first nights and few after night four, about where they stand in the campaign from Tarnholm to Kesby. The draw is three of the nine other units and two call-ins, so some nights have no way to close a street and some have no guns but the wardens; that's the point of it.
+
 ## Requisition (judged)
 
 Improvements cost one or two points, 11 for the whole list. A campaign town is worth its best rating in points, up to 3, so six Adequate nights (12) buy everything. Typed, real-street and drawn towns don't pay points, or one easy custom map could be farmed for the whole list.
 
 ## The planners
 
-`none` builds nothing; `callins` builds nothing and uses every call-in; `random` spends at random; `turtle`, `sensible` and `balanced` shelter the biggest crowds and guard doors and approaches; `closer` shelters crowds, then puts a gate or barricade on each outbreak's route to its two nearest shelters, a mine strip near each site and a corridor from the biggest unsheltered crowd, and guards with what's left. None of them detonates a charge or sets a hold point, so those two are untested by the bots.
+`none` builds nothing; `callins` builds nothing and uses every call-in; `random` spends at random; `turtle`, `sensible` and `balanced` shelter the biggest crowds and guard doors and approaches; `closer` shelters crowds, then puts a gate or barricade on each outbreak's route to its two nearest shelters, a mine strip near each site and a corridor from the biggest unsheltered crowd, and guards with what's left. `airlift` shelters a third of the town, puts a landing ground with a post beside it at each of the next two crowds, and a decoy horn ringed with mines beside each outbreak on the side away from the people. None of them detonates a charge or sets a hold point, so those two are untested by the bots.
 
 What the table says about closures: `closer` keeps up with the other planners on Tarnholm and wins about one night in eight elsewhere, but it's the weakest on Lisby-on-Wend, where gates on the shortest routes also slow the people heading for shelter. The briefings no longer claim that gates beat guns anywhere; that claim is waiting for a person to test it.

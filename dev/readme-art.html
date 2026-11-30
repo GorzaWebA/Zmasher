@@ -52,6 +52,36 @@ body { margin: 0; padding: 24px; background: #fff; color: var(--ink); font: 400 
 #legend .cost { font: 700 13px 'Courier Prime', monospace; color: var(--graphite); }
 #legend .foot { padding: 8px 16px 10px; border-top: 1.5px solid var(--ink); font: 400 12px 'Courier Prime', monospace; display: flex; gap: 22px; align-items: center; }
 #legend .foot svg { height: 18px; width: auto; vertical-align: -4px; margin-right: 6px; color: var(--ink); }
+
+/* County watch: the sketch map from the county page, with what happened overnight beside it. */
+#watch { width: 880px; background: var(--paper); border: 1.5px solid var(--ink); border-left-width: 6px; }
+#watch header { display: flex; justify-content: space-between; align-items: baseline; background: var(--ink); color: var(--paper); padding: 8px 16px 6px; }
+#watch header b { font: 700 16px Overpass, sans-serif; }
+#watch header span { font: 400 12px 'Courier Prime', monospace; color: var(--paper-2); }
+#watch .cols { display: grid; grid-template-columns: 500px 1fr; gap: 18px; padding: 14px 16px 16px; }
+#watch .night { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+#watch .night b { font: 700 20px Overpass, sans-serif; }
+#watch .night span { font: 400 13px 'Courier Prime', monospace; color: var(--graphite); }
+#watch h3 { margin: 4px 0 8px; font: 700 11px Overpass, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--graphite); }
+#watch ul { list-style: none; margin: 0 0 14px; padding: 0; font: 400 13px/1.4 'Courier Prime', monospace; }
+#watch li { padding: 3px 0 3px 10px; border-left: 3px solid var(--graphite); margin-bottom: 3px; }
+#watch li.bad { border-left-color: var(--infection); } #watch li.good { border-left-color: var(--safe); } #watch li.warn { border-left-color: var(--marker); }
+#watch .store { display: flex; flex-wrap: wrap; gap: 6px; }
+#watch .store svg { height: 24px; width: auto; color: var(--ink); --sym-fill: var(--paper); }
+.countymap { display: block; width: 100%; height: auto; border: 1.5px solid var(--ink); background: var(--paper); }
+.countymap .river { fill: none; stroke: var(--water); stroke-width: 2.4; stroke-linecap: round; }
+.countymap .road { stroke: var(--graphite); stroke-width: .45; stroke-dasharray: 1.4 1; }
+.countymap .road.hot { stroke: var(--infection); }
+.countymap .town .pick { fill: transparent; }
+.countymap .town.on .pick { fill: var(--marker); }
+.countymap .town .box { fill: var(--paper); stroke: var(--ink); stroke-width: .7; }
+.countymap .town .ring { fill: none; stroke: var(--infection); stroke-width: .7; }
+.countymap .town.lv2 .box { fill: color-mix(in srgb, var(--infection) 30%, var(--paper)); }
+.countymap .town.lv3 .box { fill: var(--infection); stroke: var(--infection); }
+.countymap .town .cross { stroke: var(--paper); stroke-width: .8; }
+.countymap .town .tick { fill: none; stroke: var(--safe); stroke-width: .9; }
+.countymap .town .name { font-family: Overpass, sans-serif; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: .8; }
+.countymap .town.lv3 .name { fill: var(--infection); }
 </style>
 
 <div id="play"><i></i>Play it in the browser<span class="kbd">ENTER</span></div>
@@ -71,6 +101,11 @@ body { margin: 0; padding: 24px; background: #fff; color: var(--ink); font: 400 
   <div class="grid" id="towns"></div>
 </div>
 
+<div id="watch">
+  <header><b>County watch: nine towns, ten nights</b><span>One county after four nights, as the county page draws it</span></header>
+  <div class="cols"><div id="watch-map"></div><div id="watch-side"></div></div>
+</div>
+
 <div id="legend">
   <header><b>Key to symbols</b><span>As stamped on the plan</span></header>
   <div class="cols">
@@ -88,6 +123,8 @@ import { pickOutbreaks } from '../src/sim/mission.js';
 import { symbolSVG } from '../src/render/symbols.js';
 import { UNITS, ABILITIES, UNIT_ORDER, ABILITY_ORDER, HOT_ZONE } from '../src/sim/defs.js';
 import { t, fmt } from '../src/i18n/i18n.js';
+import { WatchScreen } from '../src/ui/watch.js';
+import { newWatch, endNight, threatened, drawFor, fallen, WATCH } from '../src/game/watch.js';
 
 await document.fonts.load('700 10px Overpass');
 await document.fonts.load('400 10px "Courier Prime"');
@@ -148,7 +185,7 @@ const row = (id, name, role, cost) => {
   return r;
 };
 const build = document.getElementById('build');
-for (const id of UNIT_ORDER) build.append(row(id, t('unit.' + id), t('role.' + id, { cap: '58 to 160' }), fmt(UNITS[id].cost)));
+for (const id of UNIT_ORDER) build.append(row(id, t('unit.' + id), t('role.' + id, { ...UNITS[id], cap: '58 to 160' }), fmt(UNITS[id].cost)));
 const call = document.getElementById('call');
 for (const id of ABILITY_ORDER)
   call.append(row(id, t('ab.' + id), t('abrole.' + id, { d: ABILITIES[id].duration || ABILITIES[id].life || '' }), 'in ' + t('unit.s', { n: ABILITIES[id].delay })));
@@ -158,5 +195,32 @@ call.querySelectorAll('h3')[1].style.marginTop = '18px';
 call.append(row('corridor', t('unit.corridor'), 'Draw a route; people near it follow it to a shelter.', 'free'));
 call.append(row('hold', t('unit.hold'), 'People within 60 m gather and wait until released.', 'free'));
 call.append(row('outbreak', 'Outbreak', 'Where it starts. Nothing can be built inside the rings.', ''));
+// County watch: four scripted nights on a fixed county, won, won, lost, won.
+const w = newWatch('readme');
+for (const won of [true, true, false, true]) {
+  const th = threatened(w).sort((a, b) => b.level - a.level);
+  endNight(w, th[0].id, { won, band: won ? 2 : 0 });
+}
+const ws = Object.create(WatchScreen.prototype);
+ws.state = w;
+ws.select = () => {};
+document.getElementById('watch-map').append(ws.drawCounty());
+const pick = threatened(w).sort((a, b) => b.level - a.level)[0];
+ws.marks[pick.id].classList.add('on');
+const side = document.getElementById('watch-side');
+side.append(el('div', 'night', `<b>${t('watch.night', { n: w.night, total: WATCH.nights })}</b><span>${t('watch.fallenCount', { n: fallen(w).length, max: WATCH.fallen })}</span>`));
+side.append(el('h3', null, t('watch.overnight', { n: w.night - 1 })));
+const ul = el('ul');
+for (const c of w.changes) {
+  const why = `watch.ch.${c.why}${c.why === 'left' ? '.' + c.to : ''}`;
+  ul.append(el('li', c.to === 3 ? 'bad' : c.to === 0 ? 'good' : 'warn', t(why, { name: w.towns[c.town].name, from: c.from != null ? w.towns[c.from].name : '' })));
+}
+side.append(ul);
+side.append(el('h3', null, t('watch.store')));
+const d = drawFor(w);
+const store = el('div', 'store');
+for (const id of d.units) store.append(el('span', null, symbolSVG(id)));
+for (const [id, n] of Object.entries(d.abilities)) for (let k = 0; k < n; k++) store.append(el('span', null, symbolSVG(id)));
+side.append(store);
 document.title = 'ready';
 </script>

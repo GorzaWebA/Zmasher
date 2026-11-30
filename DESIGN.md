@@ -59,7 +59,7 @@ Every symbol is drawn in code (`src/render/symbols.js`); the same path data rend
 - **Frames**: square for a fixed structure, wide 3:2 for a crew, wide with cut corners for a call-in (it comes from outside the plan, like a cut-out pasted on). The second officer's symbols add an inner frame.
 - **Stroke**: 2 units, square caps, mitre joins.
 - **Silhouettes**: each glyph is the thing itself, readable at 16px without its frame, with the ink weight where the thing is heavy: a tin hat, a rifle stock, a mortar tube, a fuselage, a hull. Round things are round (a helicopter cabin, disc mines, wheels). Safe blue marks only the shelter and the steering tools.
-- **Glyphs**: Wardens' Post a tin hat with a rifle; Long Watch a scoped rifle; Hotbox a pillbox with a slit; Mortar a tube on a baseplate and bipod; Mine Strip three disc mines; Charge a block, a wire and a plunger; Barricade a trestle; Gate a field gate on a heavy post; Low Pass a bomber from below; Rotor Six a helicopter in profile; Drop Squad a canopy over its lines; Lance a missile with solid fins; Grey Blanket a cloud and its drift; Tin Can an armoured car; the outbreak red rings around a spot.
+- **Glyphs**: Wardens' Post a tin hat with a rifle; Long Watch a scoped rifle; Hotbox a pillbox with a slit; Mortar a tube on a baseplate and bipod; Mine Strip three disc mines; Charge a block, a wire and a plunger; Barricade a trestle; Gate a field gate on a heavy post; Low Pass a bomber from below; Rotor Six a helicopter in profile; Drop Squad a canopy over its lines; Lance a missile with solid fins; Grey Blanket a cloud and its drift; Tin Can an armoured car; Landing Ground a painted ring and an H in safe blue, because it's a way out; Decoy Horn a loudspeaker on a pole with two rings of sound; the outbreak red rings around a spot. On the plan a landing ground carries its queue as a ring of dots and a blue arc that fills toward the next helicopter; a sounding decoy throws faint rings out to the edge of its pull, and goes graphite and hatched once it's quiet. The county watch map uses the same marks at sketch scale: a box per town, red rings as it gets worse, red fill and a paper cross once it's fallen, a blue tick once it's held.
 - **Corners**: square on everything in the interface. Circles are for people, range rings and blasts. Roads and rivers use round joins, as printed plans do.
 - **Shadows**: none. Overlap is shown with a paper halo.
 - **People**: civilians are hollow ink rings (filled squares when zoomed out), cases solid red dots, a turning civilian is half red. Before the siren, people show in ink at three-quarter strength and at least 3px across, since where the crowd stands is the planning question.
@@ -80,7 +80,7 @@ Different jobs use different paper:
 | Slip | The long-press menu | Titled with the unit and the street |
 | Divider | The pause menu | Pulled out from the right edge |
 
-Section numbers come from the contents page only (§1 Campaign, §2 Any city, §3 Shared desk, §4 Plan editor, §5 Records, §6 Settings) and their subsections. Nothing in the HUD has a number.
+Section numbers come from the contents page only (§0 Exercise, §1 Campaign, §2 County watch, §3 Any city, §4 Shared desk, §5 Plan editor, §6 Records, §7 Settings) and their subsections. Nothing in the HUD has a number.
 
 ## 6. Motion
 
@@ -94,7 +94,7 @@ Section numbers come from the contents page only (§1 Campaign, §2 Any city, §
 
 ## 7. Sound
 
-All synthesised. Interface sounds have one job each: a soft key for small presses, a page turn for screen changes, a stapler for committing (placing a plan, sounding the siren), a pencil for drawing a corridor, 2 knocks on wood for "no".
+All synthesised. Interface sounds have one job each: a soft key for small presses, a page turn for screen changes, a stapler for committing (placing a plan, sounding the siren), a pencil for drawing a corridor, 2 knocks on wood for "no". A helicopter lifting out from a landing ground is low noise chopped by its blades, swelling in and fading out.
 
 The alert is the rising and falling wail; the all-clear is a steady tone. Gunfire, explosions and stamps vary pitch and filter on every hit. The music is a drone that opens up with the case count, and a 4-note figure that answers events: it states itself after the siren, lifts when a shelter fills, sours on a breach, and resolves on the all-clear. Otherwise it stays quiet.
 
@@ -120,7 +120,7 @@ Briefings quote facts measured from the map (which bank the site is on, how many
 
 One naming language for the county: English and Norse place-name roots, English saints and trades. A town on a river is named for it (Lisby-on-Wend sits on the Wend).
 
-- Units: Wardens' Post, Long Watch, Hotbox, Mortar Section, Mine Strip, Charge (C4), Shelter, Barricade, Gate.
+- Units: Wardens' Post, Long Watch, Hotbox, Mortar Section, Mine Strip, Charge (C4), Shelter, Landing Ground, Barricade, Gate, Decoy Horn.
 - Call-ins: Low Pass, Rotor Six, Drop Squad, Lance, Grey Blanket, Tin Can.
 - Cases: Shuffler, Bolter, Lump.
 - Campaign: Tarnholm, Lisby-on-Wend, Kesby Junction, Marrowgate, Rookhythe Heights, Greater Wendmouth.
@@ -134,8 +134,11 @@ One naming language for the county: English and Norse place-name roots, English 
 - **One standard for the county**: Adequate keeps 98 in 100 alive; Commended keeps 99 in 100 with a third of the town under a roof. The report says what was short. Score counts the living and, on top, the sheltered. Reasons for every number are in `notes/tuning.md`.
 - **Rule changes** open per city once it has been contained. **Requisition** appears once there is a point to spend.
 - **Exercise**: §0 on the contents page is a practice town, Holmby, with an instructor's slip (index card, marker-yellow top edge). Each step says one thing, rings the button or marks the spot it means, and waits until it's done; explanations during the run pause the night. It's tuned so that following the slip wins and doing nothing loses (tested), and it earns no points.
+- **Landing ground**: a pad on open ground (a square or a wide junction; lanes are refused). People queue beside it like a shelter's door, 30 at most, and a helicopter takes up to 20 every 55 s from 45 s after the siren. Lifted people count as alive and under a roof for good. The queue stands in the open, so it draws cases almost as much as a person does, and cases at the pad catch most of the queue if it falls.
+- **Decoy horn**: sounds for 60 s from the siren. A case within 64 m that isn't already on someone ignores everyone but the person at arm's length and goes for the horn; further off, a case prefers it to a person up to 60 m nearer. It's on a pole, so knocking it down is slow for a few cases and quick for a horde. It's bait for mines, a mortar or a Low Pass, not a defence on its own: in the balance runs it only won nights alongside call-ins and a landing ground.
+- **County watch**: nine generated towns on a sketch map, ten nights. Pick one threatened town a night and play it; the rest go up a level (reported, spreading, fallen), fallen towns pass first reports down their roads, and a new report turns up somewhere about half the nights. Five fallen ends it. Units come from a nightly draw: Shelter and Wardens' Post always, three more and two call-ins at random, the same for every town that night. A watch night can't be replayed and earns no points; a commended night clears the reports in neighbouring towns. Simulating the rules alone (1 500 counties per win rate, going to the worst town each night) says winning nine nights in ten keeps the county 86% of the time, three in four about 55%, three in five about 25%; `tests/watch.test.mjs` checks the middle figure.
 - **First night**: Tarnholm carries a checklist until it is contained once, unless the exercise has been passed. It ticks only what you did; steps skipped before the siren are struck through, not ticked.
-- **Last night in pencil**: back at the plan after a run, the sheet keeps a pencil trace of the night before: a light cross for every infection, a heavy cross on each shelter, gate or barricade that fell, and the break point ringed with its time. It goes when the siren sounds again. The report says what went wrong; the pencil shows it where you're about to draw.
+- **Last night in pencil**: back at the plan after a run, the sheet keeps a pencil trace of the night before: a light cross for every infection, a heavy cross on each shelter, landing ground, gate or barricade that fell, and the break point ringed with its time. It goes when the siren sounds again. The report says what went wrong; the pencil shows it where you're about to draw.
 
 ## 11. Layout
 
@@ -151,7 +154,7 @@ One naming language for the county: English and Norse place-name roots, English 
 Every critique round is in `notes/`. Most notes were acted on. Some weren't:
 
 - **Hold-to-sound siren.** Enter arms the siren and a second Enter sounds it, because Enter is easy to hit by accident. A click on the button is already deliberate.
-- **Fewer sections on the title.** Each of the six is something people come back for; the contents page got a hierarchy instead.
+- **Fewer sections on the title.** Each of the eight is something people come back for; the contents page got a hierarchy instead.
 - **Ship English only.** Polish and German stay, under their own number rules (section 8), and the screenshot pass covers both.
 
-And some of the review was right in a way this project can't answer yet: nobody but the author has played it. Every difficulty claim rests on scripted planners (`notes/tuning.md` says which numbers were measured and which were judged). The campaign order follows the county's geography, not measured difficulty, and the bots say Lisby-on-Wend is about as hard as Greater Wendmouth. The first thing to do with a real player is watch them try Tarnholm and Lisby and move numbers from what they do.
+And some of the review was right in a way this project can't answer yet: nobody but the author has played it. Every difficulty claim rests on scripted planners (`notes/tuning.md` says which numbers were measured and which were judged). The campaign order follows the county's geography, not measured difficulty, and the bots say Lisby-on-Wend is about as hard as Greater Wendmouth. The first thing to do with a real player is watch them try Tarnholm and Lisby and move numbers from what they do. The county watch is the same: its spread rules were simulated, and its nights were played by the bots, which lose most of them after night four. Whether a person can keep a county is a guess until one tries.

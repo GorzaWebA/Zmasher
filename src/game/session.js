@@ -170,6 +170,8 @@ export class Session {
   loadPlan(plan) {
     this.placements = [];
     for (const p of plan.placements || []) {
+      // A plan kept from another night may hold units tonight's stores don't have.
+      if (UNITS[p.type] && this.mission.units && !this.mission.units.includes(p.type)) continue;
       const prev = this.officer;
       this.officer = p.owner || 0;
       if (p.type === 'corridor')
@@ -277,6 +279,7 @@ export class Session {
   }
 
   capacityOf(p) {
+    if (p.type === 'evac') return UNITS.evac.capacity;
     return p.type === 'shelter' ? Math.round((p.cap || UNITS.shelter.capacity) * (this.mods.shelterCap || 1)) : 0;
   }
 
@@ -321,7 +324,7 @@ export class Session {
         marks,
         broke: realBreak(sim),
         fallen: sim.units
-          .filter(u => !u.alive && (u.type === 'shelter' || u.type === 'gate' || u.type === 'barricade'))
+          .filter(u => !u.alive && (u.type === 'shelter' || u.type === 'evac' || u.type === 'gate' || u.type === 'barricade'))
           .map(u => [u.x, u.y]),
         state: sim.result?.state || 'running',
         time: sim.time,

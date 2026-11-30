@@ -4,7 +4,8 @@ import { PAL, TINT } from '../render/palette.js';
 import { audio } from '../audio/audio.js';
 import { bandFor, STANDARD } from '../game/campaign.js';
 import { realBreak } from '../game/session.js';
-import { recordResult } from '../game/save.js';
+import { recordResult, load, save } from '../game/save.js';
+import { endNight } from '../game/watch.js';
 import { evaluate } from '../game/achievements.js';
 import { symbolSVG } from '../render/symbols.js';
 
@@ -23,9 +24,19 @@ export class ResultsScreen {
       sim = this.sim,
       r = sim.result;
     const band = bandFor(r);
-    const rec = s.key
-      ? recordResult(s.key, r, band, { mutators: s.mutators, coop: s.coop })
-      : { pointsGained: 0, newBest: false, prevBest: 0 };
+    // A night on watch is settled on the county page, once: it keeps no records of its own.
+    const rec =
+      s.key && !s.watch
+        ? recordResult(s.key, r, band, { mutators: s.mutators, coop: s.coop })
+        : { pointsGained: 0, newBest: false, prevBest: 0 };
+    if (s.watch && !s.watchSettled) {
+      const w = load().watch;
+      if (w && !w.over && w.seed === s.watch.seed && w.night === s.watch.night) {
+        endNight(w, s.watch.townId, { won: r.state === 'won', band });
+        save();
+      }
+      s.watchSettled = true;
+    }
     // The exercise counts for nothing, records included.
     const fresh = s.exercise
       ? []
@@ -147,16 +158,21 @@ export class ResultsScreen {
 
     const next = this.app.nextCityIndex(s);
     const acts = [];
-    if (s.exercise) {
-      extras.unshift(h('p.exercise-end', null, t(won ? 'ex.won' : 'ex.lost')));
-      acts.push(button(t('ex.toTarnholm'), () => this.app.openCity(0), { cls: 'primary', key: 'N', sound: 'page' }));
-    } else if (won && next != null)
-      acts.push(button(t('res.next'), () => this.app.openCity(next), { cls: 'primary', key: 'N', sound: 'page' }));
-    acts.push(
-      button(t('res.again'), () => this.app.restartRun(), { cls: won ? '' : 'primary', key: 'R', sound: 'page' }),
-      button(t('res.replan'), () => this.app.replan(), { key: 'P', sound: 'page' }),
-    );
-    acts.push(button(t('res.files'), () => this.app.quitToFiles(), { cls: 'ghost', sound: 'page' }));
+    if (s.watch) {
+      extras.unshift(h('p.exercise-end', null, t('res.watchNote')));
+      acts.push(button(t('res.toCounty'), () => this.app.openWatch(), { cls: 'primary', key: 'N', sound: 'page' }));
+    } else {
+      if (s.exercise) {
+        extras.unshift(h('p.exercise-end', null, t(won ? 'ex.won' : 'ex.lost')));
+        acts.push(button(t('ex.toTarnholm'), () => this.app.openCity(0), { cls: 'primary', key: 'N', sound: 'page' }));
+      } else if (won && next != null)
+        acts.push(button(t('res.next'), () => this.app.openCity(next), { cls: 'primary', key: 'N', sound: 'page' }));
+      acts.push(
+        button(t('res.again'), () => this.app.restartRun(), { cls: won ? '' : 'primary', key: 'R', sound: 'page' }),
+        button(t('res.replan'), () => this.app.replan(), { key: 'P', sound: 'page' }),
+      );
+      acts.push(button(t('res.files'), () => this.app.quitToFiles(), { cls: 'ghost', sound: 'page' }));
+    }
 
     const el = h(
       'section.report.enter',
@@ -314,6 +330,14 @@ export class ResultsScreen {
 
   key(e) {
     const k = e.key;
+    if (this.session.watch) {
+      if (k === 'n' || k === 'N' || k === 'Escape') this.app.openWatch();
+      else if (k === ' ') {
+        e.preventDefault();
+        this.togglePlay();
+      }
+      return;
+    }
     if (k === 'r' || k === 'R') this.app.restartRun();
     else if (k === 'p' || k === 'P') this.app.replan();
     else if (

@@ -1,5 +1,5 @@
 // Renders the README's decorations from dev/readme-art.html with the game's own fonts, symbols and map
-// drawing: docs/readme/play.png, stamps.png, county.jpg, legend.png. Needs the dev server.
+// drawing: docs/readme/play.png, stamps.png, county.jpg, watch.png, legend.png. Needs the dev server.
 // Usage: node tools/readme-art.mjs [base-url]
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -20,6 +20,7 @@ for (const [id, file] of [
   ['play', 'play.png'],
   ['stamps', 'stamps.png'],
   ['county', 'county.jpg'],
+  ['watch', 'watch.png'],
   ['legend', 'legend.png'],
 ]) {
   const opts = file.endsWith('.jpg') ? { type: 'jpeg', quality: 86 } : { type: 'png' };

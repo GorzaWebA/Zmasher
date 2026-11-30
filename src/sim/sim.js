@@ -18,6 +18,10 @@ const WALL_BASH_COST = 230;
 // in field units (10 per cell). Low enough that stragglers find the guns before dawn.
 const GUN_PULL = 50;
 const SHELTER_PULL = 140;
+// People waiting at a landing pad are standing in the open: nearly as tempting as anyone else.
+const PAD_PULL = 70;
+// Shelters and landing pads both take people in at a door; only a shelter has walls.
+const takesPeople = u => u.type === 'shelter' || u.type === 'evac';
 
 export class Sim {
   constructor({ map, grid, mission: baseMission, plan = { placements: [] }, mods = {}, mutators = [] }) {
@@ -92,6 +96,7 @@ export class Sim {
       unitsLost: 0,
       abilitiesUsed: 0,
       sheltered: 0,
+      evacuated: 0,
       spent: [0, 0],
       killsBy: {},
     };
@@ -107,6 +112,7 @@ export class Sim {
     this.shells = [];
     this.units = [];
     this.corridors = [];
+    this.lures = [];
     this.holds = [];
     this.holdFields = [];
     this.nextId = 1;
@@ -256,6 +262,17 @@ export class Sim {
       u.doorY = p.doorY;
       u.name = p.name || p.street || '';
     }
+    if (p.type === 'evac') {
+      u.cap = def.capacity;
+      u.occ = 0;
+      u.door = p.cell;
+      u.doorX = p.x;
+      u.doorY = p.y;
+      u.name = p.street || '';
+      u.nextLift = def.first;
+      u.lifted = 0;
+    }
+    if (p.type === 'decoy') u.until = def.life;
     if (p.type === 'barricade' || p.type === 'gate') {
       u.cells = p.cells;
       u.open = false;
@@ -281,7 +298,7 @@ export class Sim {
     for (const u of this.units) {
       if (!u.alive) continue;
       if (u.cells && !(u.type === 'gate' && u.open)) for (const c of u.cells) if (walkable[c]) blocker[c] = u.id;
-      if (u.type === 'shelter') {
+      if (takesPeople(u)) {
         const x = u.door % cols,
           y = (u.door - x) / cols;
         for (let dy = -1; dy <= 1; dy++)
@@ -291,7 +308,7 @@ export class Sim {
             if (nx >= 0 && ny >= 0 && nx < cols && ny < rows) doorOf[ny * cols + nx] = u.id;
           }
       }
-      if (u.type !== 'barricade' && u.type !== 'gate' && u.type !== 'mines' && u.type !== 'charge') {
+      if (u.type !== 'barricade' && u.type !== 'gate' && u.type !== 'mines' && u.type !== 'charge' && !u.spent) {
         const c0 = cellAt(this.grid, u.x, u.y);
         const x = c0 % cols,
           y = (c0 - x) / cols;
@@ -478,6 +495,7 @@ export class Sim {
     for (let i = 0; i < n; i++) if (kind[i] === K.CASE) this.zlist[zc++] = i;
     this.zcount = zc;
 
+    this.lures = this.units.filter(u => u.alive && u.type === 'decoy' && !u.spent);
     const phase = this.tick % 10;
     if (this.fieldsDirty) {
       this.solveCaseField();
@@ -541,29 +559,37 @@ export class Sim {
     for (let c = 0; c < zEnter.length; c++) zEnter[c] = pass[c] ? STEP : walkable[c] && blocker[c] >= 0 ? WALL_BASH_COST : INF;
     const src = [],
       dist = [];
+    // A sounding decoy starts at nought and everything else starts further off, so a case heads for the
+    // decoy unless a person is a good deal nearer.
+    const lead = this.lures.length ? Math.round((UNITS.decoy.lead / CELL) * STEP) : 0;
+    for (const u of this.lures) {
+      const c = cellAt(this.grid, u.x, u.y);
+      src.push(this.walkable[c] ? c : this.nearestWalkable(c));
+      dist.push(0);
+    }
     for (let i = 0; i < n; i++) {
       if (this.kind[i] !== K.CIV) continue;
       const c = cellAt(this.grid, this.x[i], this.y[i]);
       if (c >= 0) {
         src.push(c);
-        dist.push(0);
+        dist.push(lead);
       }
     }
     for (const t of this.troops) {
       src.push(cellAt(this.grid, t.x, t.y));
-      dist.push(0);
+      dist.push(lead);
     }
     for (const u of this.units) {
       if (!u.alive) continue;
-      if (u.type === 'shelter' && u.occ > 0) {
+      if (takesPeople(u) && u.occ > 0) {
         src.push(u.door);
-        dist.push(SHELTER_PULL);
+        dist.push(lead + (u.type === 'evac' ? PAD_PULL : SHELTER_PULL));
       } else if (u.type === 'wardens' || u.type === 'hotbox' || u.type === 'longwatch' || u.type === 'mortar') {
         const c = cellAt(this.grid, u.x, u.y);
         const c2 = this.walkable[c] ? c : this.nearestWalkable(c);
         if (c2 >= 0) {
           src.push(c2);
-          dist.push(GUN_PULL);
+          dist.push(lead + GUN_PULL);
         }
       }
     }
@@ -599,7 +625,7 @@ export class Sim {
       cEnter[c] = cost;
     }
     const src = [];
-    for (const u of this.units) if (u.alive && u.type === 'shelter' && u.occ < u.cap) src.push(u.door);
+    for (const u of this.units) if (u.alive && takesPeople(u) && u.occ < u.cap) src.push(u.door);
     this.hasShelter = src.length > 0;
     this.solver.solve(this.cField, cEnter, src, null);
   }
@@ -729,7 +755,8 @@ export class Sim {
           this.stats.sheltered++;
           this.timer[i] = s.id;
           if (s.occ === s.cap) {
-            this.event('shelterFull', { name: s.name }, s.x, s.y, 'info');
+            // A pad fills and empties all night; only a full shelter is news.
+            if (s.type === 'shelter') this.event('shelterFull', { name: s.name }, s.x, s.y, 'info');
             this.fieldsDirty = true;
           }
           continue;
@@ -851,9 +878,16 @@ export class Sim {
       const Z = PEOPLE[ZNAMES[sub[i]]];
       this.timer[i] -= dt;
       const c = cellAt(grid, x[i], y[i]);
+      // Within earshot of a decoy a case only notices someone it could all but touch.
+      let sight = Z.sight;
+      for (const L of this.lures)
+        if ((L.x - x[i]) ** 2 + (L.y - y[i]) ** 2 < UNITS.decoy.pull ** 2) {
+          sight = Z.reach * 3;
+          break;
+        }
       let prey = -1,
-        pd = Z.sight * Z.sight;
-      hash.each(x[i], y[i], Z.sight, j => {
+        pd = sight * sight;
+      hash.each(x[i], y[i], sight, j => {
         if (kind[j] !== K.CIV) return false;
         const ex = x[j] - x[i],
           ey = y[j] - y[i],
@@ -931,7 +965,7 @@ export class Sim {
         const near = this.unitNear[c];
         if (near >= 0) {
           const u = this.unitById(near);
-          if (u && u.alive && u.type !== 'shelter') {
+          if (u && u.alive && u.type !== 'shelter' && !u.spent) {
             this.bash(near, Z.bash * dt, i);
             if (Math.hypot(u.x - x[i], u.y - y[i]) < 7) continue;
           }
@@ -940,7 +974,7 @@ export class Sim {
         if (door >= 0) {
           const s = this.unitById(door);
           if (s && s.alive && s.occ > 0) {
-            this.bash(door, Z.bash * UNITS.shelter.doorBash * dt, i);
+            this.bash(door, Z.bash * (UNITS[s.type].doorBash ?? 1) * dt, i);
             continue;
           }
         }
@@ -997,14 +1031,14 @@ export class Sim {
   bash(unitId, amount, by) {
     const u = this.unitById(unitId);
     if (!u || !u.alive) return;
-    const hit = u.block >= 0 && u.type !== 'shelter' ? amount * ROOF_BASH : amount;
+    const hit = (u.block >= 0 && u.type !== 'shelter' ? amount * ROOF_BASH : amount) * (UNITS[u.type].bashMul ?? 1);
     u.hp -= hit;
     u.taken = (u.taken || 0) + hit;
     u.flash = 0.15;
     if (
       !u.bashLogged &&
       u.hp < u.maxHp * (u.type === 'shelter' ? 0.92 : 0.6) &&
-      (u.type === 'gate' || u.type === 'barricade' || u.type === 'shelter')
+      (u.type === 'gate' || u.type === 'barricade' || u.type === 'shelter' || (u.type === 'evac' && u.occ > 0))
     ) {
       u.bashLogged = true;
       this.event('underAttack.' + u.type, { street: u.street, name: u.name }, u.x, u.y, 'warn');
@@ -1019,9 +1053,9 @@ export class Sim {
       if (u.type === 'gate') this.stats.gatesBreached++;
       this.event(u.type === 'gate' ? 'gateBreached' : 'barricadeDown', { street: u.street }, u.x, u.y, 'bad');
       this.fx.push({ k: 'breach', x: u.x, y: u.y });
-    } else if (u.type === 'shelter') {
+    } else if (takesPeople(u)) {
       this.stats.sheltersBreached = (this.stats.sheltersBreached || 0) + 1;
-      this.event('shelterBreached', { name: u.name, count: u.occ }, u.x, u.y, 'bad');
+      this.event(u.type === 'evac' ? 'padOverrun' : 'shelterBreached', { name: u.name, count: u.occ }, u.x, u.y, 'bad');
       this.fx.push({ k: 'breach', x: u.x, y: u.y });
       // A breached shelter spills out: most inside are caught in the doorway, the rest run.
       for (let i = 0; i < this.n; i++) {
@@ -1114,6 +1148,26 @@ export class Sim {
     }
   }
 
+  // The helicopter takes whoever is waiting, up to a full load. They're out of the town for good.
+  liftFrom(u, def) {
+    const n = Math.min(u.occ, def.lift);
+    if (n <= 0) return;
+    const full = u.occ >= u.cap;
+    let lifted = 0;
+    for (let i = 0; i < this.n && lifted < n; i++) {
+      if (this.kind[i] !== K.SHELTERED || this.timer[i] !== u.id) continue;
+      this.timer[i] = 0;
+      lifted++;
+    }
+    u.occ -= lifted;
+    u.lifted += lifted;
+    this.stats.evacuated += lifted;
+    this.event('lift', { name: u.name, n: lifted, left: u.occ }, u.x, u.y, 'good');
+    this.fx.push({ k: 'lift', x: u.x, y: u.y });
+    this.noises.push([u.x, u.y, def.noise]);
+    if (full) this.fieldsDirty = true;
+  }
+
   updateUnits(dt) {
     for (const u of this.units) {
       if (!u.alive) continue;
@@ -1122,6 +1176,19 @@ export class Sim {
       u.noiseCd -= dt;
       if (u.flash > 0) u.flash -= dt;
       switch (u.type) {
+        case 'evac': {
+          if (this.time < u.nextLift) break;
+          u.nextLift += def.every;
+          this.liftFrom(u, def);
+          break;
+        }
+        case 'decoy': {
+          if (u.spent || this.time < u.until) break;
+          u.spent = true;
+          this.event('decoyQuiet', { street: u.street }, u.x, u.y, 'info');
+          this.rebuildPassability();
+          break;
+        }
         case 'wardens':
         case 'longwatch': {
           if (u.cd > 0) break;
@@ -1572,7 +1639,7 @@ export class Sim {
           break;
       }
     }
-    return { civ, z, turning, dead, sheltered, alive: civ + sheltered };
+    return { civ, z, turning, dead, sheltered, alive: civ + sheltered, evacuated: this.stats.evacuated };
   }
 
   recordSample() {
@@ -1623,6 +1690,7 @@ export class Sim {
       time: this.time,
       survivors: c.alive,
       sheltered: c.sheltered,
+      evacuated: this.stats.evacuated,
       population: this.population,
       rate: c.alive / this.population,
       ownFire: this.stats.ownFire,

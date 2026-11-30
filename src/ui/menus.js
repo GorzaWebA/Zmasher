@@ -8,6 +8,7 @@ import { load, save, points } from '../game/save.js';
 import { audio } from '../audio/audio.js';
 import { symbolSVG } from '../render/symbols.js';
 import { ABILITY_ORDER } from '../sim/defs.js';
+import { WATCH, fallen, standing } from '../game/watch.js';
 
 export const VERSION = '1.1';
 
@@ -27,24 +28,31 @@ export class CoverScreen {
     const lang = LANGS.find(([k]) => k === getLang())?.[1] || 'English';
     const sheetName = d.customMaps?.[0]?.map?.name;
     const drilled = !!d.progress[EXERCISE.key]?.cleared;
+    const w = d.watch;
+    const watchLine = !w
+      ? t('cover.watch.new')
+      : w.over
+        ? t('cover.watch.over', { n: standing(w) })
+        : t('cover.watch.r', { n: w.night, lost: fallen(w).length, total: WATCH.nights });
     const rows = [
       ['1', 'cover.campaign', t('cover.campaign.r', { done, total: CITIES.length }), () => this.app.openFiles({ coop: false })],
       ['0', 'cover.exercise', drilled ? t('cover.exercise.done') : t('cover.exercise.new'), () => this.app.openExercise()],
+      ['2', 'cover.watch', watchLine, () => this.app.openWatch()],
       [
-        '2',
+        '3',
         'cover.anycity',
         this.app.lastAnyName ? t('cover.anycity.r', { name: this.app.lastAnyName }) : t('cover.anycity.none'),
         () => this.app.openAnyCity(),
       ],
       [
-        '3',
+        '4',
         'cover.coop',
         coopRuns === 0 ? t('cover.coop.none') : coopRuns === 1 ? t('cover.coop.one') : t('cover.coop.r', { n: coopRuns }),
         () => this.app.openFiles({ coop: true }),
       ],
-      ['4', 'cover.editor', t('cover.editor.r', { name: sheetName || 'Brennwick' }), () => this.app.openEditor()],
-      ['5', 'cover.records', t('cover.records.r', { got, total: ACHIEVEMENTS.length }), () => this.app.openRecords()],
-      ['6', 'cover.settings', t('cover.settings.r', { lang, vol: Math.round(d.settings.master * 100) }), () => this.app.openSettings()],
+      ['5', 'cover.editor', t('cover.editor.r', { name: sheetName || 'Brennwick' }), () => this.app.openEditor()],
+      ['6', 'cover.records', t('cover.records.r', { got, total: ACHIEVEMENTS.length }), () => this.app.openRecords()],
+      ['7', 'cover.settings', t('cover.settings.r', { lang, vol: Math.round(d.settings.master * 100) }), () => this.app.openSettings()],
     ];
     this.rows = rows;
     const nextCity = CITIES.find(c => !d.progress[c.id]?.cleared);
@@ -210,7 +218,7 @@ export class FilesScreen {
     const back = button(t('files.back'), () => this.app.toCover(), { cls: 'ghost', key: 'Esc', sound: 'page' });
     this.el = sheet({
       cls: 'files',
-      sec: this.coop ? '§3' : '§1',
+      sec: this.coop ? '§4' : '§1',
       title: t(this.coop ? 'files.coopTitle' : 'files.title'),
       body: [this.coop ? h('p.note', null, t('coop.pick')) : null, this.list, h('div.back-row', { style: { marginTop: '16px' } }, back)],
     });
@@ -327,7 +335,7 @@ export class FilesScreen {
     );
     const el = sheet({
       cls: 'brief',
-      sec: `${this.coop ? '§3' : '§1'}.${this.index + 1}`,
+      sec: `${this.coop ? '§4' : '§1'}.${this.index + 1}`,
       title: `${t('files.brief')}: ${city.name}`,
       body: [typed, facts, ...rules, primary],
     });
@@ -431,7 +439,7 @@ export class AnyCityScreen {
     );
     this.el = sheet({
       cls: 'brief.any',
-      sec: '§2',
+      sec: '§3',
       title: t('files.anyTitle'),
       body: [
         h('p.note', null, t('files.anyPrompt')),

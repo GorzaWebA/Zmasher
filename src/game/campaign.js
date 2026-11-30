@@ -36,7 +36,7 @@ export const CITIES = [
     timeLimit: 360,
     failBelow: 0.38,
     arrivals: [{ t: 110, count: 8 }],
-    units: ['shelter', 'wardens', 'longwatch', 'hotbox', 'barricade', 'gate', 'mines', 'charge'],
+    units: ['shelter', 'wardens', 'longwatch', 'hotbox', 'barricade', 'gate', 'mines', 'charge', 'decoy'],
     abilities: { lowpass: 1, drop: 2, blanket: 1 },
   },
   {
@@ -51,7 +51,7 @@ export const CITIES = [
     timeLimit: 450,
     failBelow: 0.36,
     arrivals: [{ t: 140, count: 9 }],
-    units: ['shelter', 'wardens', 'longwatch', 'hotbox', 'mortar', 'barricade', 'gate', 'mines', 'charge'],
+    units: ['shelter', 'evac', 'wardens', 'longwatch', 'hotbox', 'mortar', 'barricade', 'gate', 'mines', 'charge', 'decoy'],
     abilities: { lowpass: 1, drop: 2, blanket: 1, rotor: 1 },
   },
   {
@@ -128,7 +128,7 @@ export const EXERCISE = {
   abilities: { lowpass: 1, drop: 2 },
 };
 
-export const ALL_UNITS = ['shelter', 'wardens', 'longwatch', 'hotbox', 'mortar', 'barricade', 'gate', 'mines', 'charge'];
+export const ALL_UNITS = ['shelter', 'evac', 'wardens', 'longwatch', 'hotbox', 'mortar', 'barricade', 'gate', 'mines', 'charge', 'decoy'];
 export const OPEN_ABILITIES = { lowpass: 1, drop: 1, blanket: 1, rotor: 1, lance: 1 };
 
 // The one place a mission is assembled, whether it comes from the campaign, a typed name, OpenStreetMap or the editor.

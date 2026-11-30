@@ -13,7 +13,7 @@ import { autoPlan, autoCallIns } from '../src/game/autoplan.js';
 import { MUTATOR_ORDER, applyMutators } from '../src/sim/mutators.js';
 
 // none builds nothing and calls nothing; callins builds nothing but uses every call-in. Both should lose.
-const STRATS = ['none', 'callins', 'random', 'turtle', 'sensible', 'balanced', 'closer'];
+const STRATS = ['none', 'callins', 'random', 'turtle', 'sensible', 'balanced', 'closer', 'airlift'];
 
 function play(cityId, strategy, variant, rule) {
   const city = CITIES.find(c => c.id === cityId);

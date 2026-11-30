@@ -20,6 +20,8 @@ import { ResultsScreen } from './ui/results.js';
 import { CoverScreen, FilesScreen, AnyCityScreen, RequisitionForm } from './ui/menus.js';
 import { SettingsForm, RecordsForm } from './ui/forms.js';
 import { EditorScreen } from './ui/editor.js';
+import { WatchScreen } from './ui/watch.js';
+import { watchMission, townRecipe } from './game/watch.js';
 import { toast, clearUI, clearStrips } from './ui/dom.js';
 
 const SIZES = { s: [900, 640], m: [1150, 800], l: [1450, 1000] };
@@ -326,6 +328,33 @@ class App {
     });
   }
 
+  openWatch() {
+    this.attract = null;
+    clearUI();
+    const screen = new WatchScreen(this);
+    screen.frame = () => this.previewView;
+    this.setScreen(screen);
+  }
+
+  // One night on watch: the town as it stands tonight, with tonight's stores. The plan is kept per town.
+  openWatchNight(townId) {
+    const w = load().watch;
+    const town = w?.towns[townId];
+    if (!town) return;
+    const recipe = townRecipe(town);
+    const { map, grid } = this.city(recipe);
+    const mission = watchMission(w, town);
+    this.startSession({
+      map,
+      grid,
+      mission,
+      key: mission.id,
+      planKey: `watch:${recipe.seed}:${recipe.style}:${town.size}`,
+      cityIndex: -1,
+      watch: { seed: w.seed, night: w.night, townId },
+    });
+  }
+
   openExercise() {
     const { map, grid } = this.city({ ...EXERCISE.map, name: EXERCISE.name });
     this.startSession({
@@ -366,6 +395,7 @@ class App {
     anyRecipe,
     tutorial = false,
     exercise = false,
+    watch = null,
   }) {
     audio.unlock();
     audio.ui('page');
@@ -388,6 +418,7 @@ class App {
     session.anyRecipe = anyRecipe;
     session.tutorial = tutorial;
     session.exercise = exercise;
+    session.watch = watch;
     this.session = session;
     this.renderer.setMap(map, grid);
     this.setScreen(new GameScreen(this, session));
@@ -422,6 +453,7 @@ class App {
     const session = this.session;
     this.session = null;
     if (session?.custom) return this.openEditor();
+    if (session?.watch) return this.openWatch();
     if (session?.anyRecipe) return this.openAnyCity();
     this.openFiles({ coop: session?.coop });
   }

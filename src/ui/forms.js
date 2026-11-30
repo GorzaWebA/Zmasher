@@ -92,7 +92,7 @@ export class SettingsForm {
           [t('keys.zoom'), t('keys.mouse.zoom'), t('keys.touch.zoom'), '+ −'],
           [t('keys.place'), t('keys.mouse.place'), t('keys.touch.place') + ' ×2', ''],
           [t('keys.inspect'), t('keys.mouse.inspect'), t('keys.touch.inspect'), 'Del'],
-          [t('keys.tools'), '', '', '1–9, C, H'],
+          [t('keys.tools'), '', '', '1–9, 0, C, H'],
           [t('keys.callins'), '', '', 'Q W E R T Y'],
           [t('keys.undo'), '', '', 'Ctrl+Z / Ctrl+Y'],
           [t('keys.go'), '', '', 'Enter ×2'],
@@ -104,12 +104,12 @@ export class SettingsForm {
       ),
     );
     const body = [
-      h('fieldset.fieldset', null, h('legend', null, '§6.1 ' + t('set.language')), field(t('set.language'), lang)),
-      h('fieldset.fieldset', null, h('legend', null, '§6.2 ' + t('set.sound')), vols),
+      h('fieldset.fieldset', null, h('legend', null, '§7.1 ' + t('set.language')), field(t('set.language'), lang)),
+      h('fieldset.fieldset', null, h('legend', null, '§7.2 ' + t('set.sound')), vols),
       h(
         'fieldset.fieldset',
         null,
-        h('legend', null, '§6.3 ' + t('set.display')),
+        h('legend', null, '§7.3 ' + t('set.display')),
         field(
           t('set.cb'),
           switchEl(st.cb, v => set('cb', v), t('set.cb')),
@@ -124,7 +124,7 @@ export class SettingsForm {
       h(
         'fieldset.fieldset',
         null,
-        h('legend', null, '§6.4 ' + t('set.save')),
+        h('legend', null, '§7.4 ' + t('set.save')),
         h('p.note', null, t('set.exportNote')),
         exportBox,
         h(
@@ -153,14 +153,14 @@ export class SettingsForm {
           reset,
         ),
       ),
-      h('fieldset.fieldset', null, h('legend', null, '§6.5 ' + t('set.controls')), keys),
+      h('fieldset.fieldset', null, h('legend', null, '§7.5 ' + t('set.controls')), keys),
       h(
         'div.row.end',
         null,
         button(t('set.close'), () => this.close(), { cls: 'primary', key: 'Esc' }),
       ),
     ];
-    this.el = sheet({ cls: 'form', sec: '§6', title: t('set.title'), body });
+    this.el = sheet({ cls: 'form', sec: '§7', title: t('set.title'), body });
     ui().append(this.el);
   }
   close() {
@@ -178,7 +178,7 @@ export class RecordsForm {
   }
   mount() {
     this.body = h('div');
-    this.el = sheet({ cls: 'form', sec: '§5', title: t('rec.title'), body: [this.body] });
+    this.el = sheet({ cls: 'form', sec: '§6', title: t('rec.title'), body: [this.body] });
     ui().append(this.el);
     this.render();
   }

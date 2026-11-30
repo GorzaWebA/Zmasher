@@ -201,8 +201,9 @@ export class GameScreen {
     if (s.phase === 'plan') {
       scroll.append(h('div.tool-group', null, t('hud.build')));
       UNIT_ORDER.filter(id => !s.mission.units || s.mission.units.includes(id)).forEach((id, i) => {
-        const key = String(i + 1);
-        this.keyMap[key] = id;
+        // 1 to 9, then 0 for a tenth; an eleventh unit is picked from the tray only.
+        const key = i < 9 ? String(i + 1) : i === 9 ? '0' : null;
+        if (key) this.keyMap[key] = id;
         scroll.append(this.toolButton(id, key));
       });
       const undo = button(h('span', { html: symbolSVG('undo') }), () => this.undo(), {
@@ -258,7 +259,7 @@ export class GameScreen {
         },
       },
       dial,
-      kbd(key),
+      key ? kbd(key) : null,
       h('span', { html: symbolSVG(id) }),
       h('span.nm', null, name),
       cost,
@@ -331,6 +332,15 @@ export class GameScreen {
     if (d.reload) st.push([t('stat.reload'), t('unit.s', { n: d.reload })]);
     if (d.dmg && id !== 'charge') st.push([t('stat.damage'), d.dmg]);
     if (d.blast) st.push([t('stat.blast'), t('unit.m', { n: d.blast })]);
+    if (id === 'evac') {
+      st.push([t('stat.capacity'), d.capacity]);
+      st.push([t('stat.lift'), t('stat.liftEvery', { n: d.lift, s: d.every })]);
+      st.push([t('stat.firstLift'), t('unit.s', { n: d.first })]);
+    }
+    if (id === 'decoy') {
+      st.push([t('stat.range'), t('unit.m', { n: d.pull })]);
+      st.push([t('stat.duration'), t('unit.s', { n: d.life })]);
+    }
     if (d.hp > 1 && id !== 'shelter') st.push([t('stat.hp'), d.hp]);
     return st.slice(0, 6);
   }
@@ -392,7 +402,7 @@ export class GameScreen {
       h('p.line', null, h('b', null, '+'), t('counter.' + id, { spot: UNITS.mortar.spot })),
     ];
     if (t('warn.' + id) !== 'warn.' + id) detail.push(h('p.line.warn', null, h('b', null, '!'), t('warn.' + id, { r: d.blast })));
-    this.card({ symbol: id, title: t('unit.' + id), subtitle: `${fmt(d.cost)}`, lead: t('role.' + id, { cap: '58–160' }), detail });
+    this.card({ symbol: id, title: t('unit.' + id), subtitle: `${fmt(d.cost)}`, lead: t('role.' + id, { ...d, cap: '58–160' }), detail });
   }
 
   showUnitCard(u) {
@@ -402,6 +412,12 @@ export class GameScreen {
     const run = s.phase === 'run';
     const st = this.unitStats(id);
     if (id === 'shelter') st.unshift([t('stat.capacity'), run ? `${u.occ}/${u.cap}` : u.cap]);
+    if (id === 'evac' && run) {
+      st.splice(0, 3, [t('stat.waiting'), `${u.occ}/${u.cap}`], [t('stat.lifted'), u.lifted]);
+      if (u.alive) st.push([t('stat.nextLift'), t('unit.s', { n: Math.max(0, Math.ceil(u.nextLift - s.sim.time)) })]);
+    }
+    if (id === 'decoy' && run)
+      st.splice(1, 1, [t('stat.duration'), u.spent ? t('stat.quiet') : t('unit.s', { n: Math.max(0, Math.ceil(u.until - s.sim.time)) })]);
     if (run && u.hp != null && u.maxHp > 1) st.push([t('stat.hp'), `${Math.max(0, Math.round((u.hp / u.maxHp) * 100))}%`]);
     const acts = [];
     if (!run) acts.push(button(t('ctx.remove'), () => this.removePlaced(u.id), { key: 'Del' }));
@@ -963,8 +979,8 @@ export class GameScreen {
     const params = { ...e.params };
     if (params.unit) params.unit = t('unit.' + params.unit);
     if (typeof params.rate === 'string' && getLang() !== 'en') params.rate = params.rate.replace('.', ',');
-    if ('street' in params && !params.street)
-      params.street = e.x != null ? t('misc.square', { ref: gridRef(e.x, e.y) }) : t('misc.thatStreet');
+    for (const k of ['street', 'name'])
+      if (k in params && !params[k]) params[k] = e.x != null ? t('misc.square', { ref: gridRef(e.x, e.y) }) : t('misc.thatStreet');
     const msg = t('ev.' + e.key, params);
     // The log keeps whole entries: measure the full line, drop the oldest entries until it fits, then type it.
     const log = this.els.log;
@@ -983,17 +999,17 @@ export class GameScreen {
     const ms = 3200 / Math.max(1, this.session.speed || 1);
     // The strip is the headline; the full sentence is in the log underneath.
     const head = has('tg.' + e.key) ? t('tg.' + e.key, params) : msg;
-    if (['bridgeLost', 'gateBreached', 'shelterBreached', 'barricadeDown', 'unitLost', 'arrivals'].includes(e.key))
+    if (['bridgeLost', 'gateBreached', 'shelterBreached', 'padOverrun', 'barricadeDown', 'unitLost', 'arrivals'].includes(e.key))
       toast(head, {
         level: 'bad',
         sub: e.x != null ? gridRef(e.x, e.y) : undefined,
-        urgent: e.key === 'shelterBreached',
+        urgent: e.key === 'shelterBreached' || e.key === 'padOverrun',
         stale,
         ms: Math.max(1400, ms),
       });
-    else if (e.key === 'shelterFull') toast(head, { level: 'good', stale, ms: Math.max(1400, ms) });
+    else if (e.key === 'shelterFull' || e.key === 'lift') toast(head, { level: 'good', stale, ms: Math.max(1400, ms) });
     if (e.key === 'shelterFull') audio.motif('full');
-    if (e.key === 'shelterBreached') audio.motif('breach');
+    if (e.key === 'shelterBreached' || e.key === 'padOverrun') audio.motif('breach');
   }
 
   ingest() {
@@ -1030,6 +1046,9 @@ export class GameScreen {
         case 'breach':
           audio.crash(pan);
           if (!this.app.reduced) r.hitStop(70);
+          break;
+        case 'lift':
+          audio.chop(pan, off);
           break;
         case 'bridge':
           audio.collapse(pan);

@@ -166,6 +166,16 @@ export function snapPlacement(ctx, type, x, y) {
       }
       if (res.mines.length < 2) return { ok: false, reason: 'place.needStreet', x, y };
     }
+    if (type === 'evac') {
+      // A helicopter needs room: a pad goes on a square, a park edge or a wide street, not a lane.
+      let open = 0;
+      const cx = c % grid.cols,
+        cy = (c - cx) / grid.cols;
+      for (let dy = -2; dy <= 2; dy++)
+        for (let dx = -2; dx <= 2; dx++) if (walkableAt(grid, cellAt(grid, (cx + dx + 0.5) * CELL, (cy + dy + 0.5) * CELL))) open++;
+      if (open < 17) return { ...res, street: streetNameAt(map, grid, sx, sy), ok: false, reason: 'place.tooNarrow' };
+      res.cap = def.capacity;
+    }
     if (type === 'charge' && res.bridge < 0) {
       // Snap a charge onto a bridge if one is within easy reach; that is nearly always what was meant.
       const bc = nearestCell(grid, x, y, 12, cc => grid.bridgeId[cc] >= 0);

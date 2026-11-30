@@ -52,7 +52,8 @@ export function autoPlan(map, grid, mission, outbreaks, strategy = 'sensible', s
   const farFromOutbreak = (x, y, d) => outbreaks.every(o => Math.hypot(o.x - x, o.y - y) > d);
 
   // Shelter space for a share of the population, counted in real places since buildings differ.
-  const share = strategy === 'turtle' ? 0.7 : strategy === 'balanced' ? 0.85 : strategy === 'closer' ? 0.6 : 0.48;
+  const share =
+    strategy === 'turtle' ? 0.7 : strategy === 'balanced' ? 0.85 : strategy === 'closer' ? 0.6 : strategy === 'airlift' ? 0.35 : 0.48;
   const spend = mission.budget * budgetMul * (strategy === 'balanced' ? 0.5 : 0.42);
   let places = 0,
     spent = 0;
@@ -65,6 +66,39 @@ export function autoPlan(map, grid, mission, outbreaks, strategy = 'sensible', s
     if (s) {
       places += s.cap || UNITS.shelter.capacity;
       spent += UNITS.shelter.cost;
+    }
+  }
+  // The airlift plan puts a landing ground by each of the next two crowds, and a decoy horn on mines beside
+  // each outbreak, on the side away from the people.
+  if (strategy === 'airlift') {
+    let pads = 0;
+    for (const c of cells) {
+      if (pads >= 2 || budget < UNITS.evac.cost + UNITS.wardens.cost) break;
+      const x = ((c % gc) + 0.5) * G,
+        y = (Math.floor(c / gc) + 0.5) * G;
+      const near = (type, d) => placements.some(p => p.type === type && Math.hypot(p.x - x, p.y - y) < d);
+      if (!farFromOutbreak(x, y, 150) || near('shelter', 90) || near('evac', 140)) continue;
+      const s = ring('evac', x, y, 18, 1) && placements[placements.length - 1];
+      if (!s) continue;
+      pads++;
+      ring('wardens', s.x, s.y, 30, 1);
+    }
+    for (const o of outbreaks) {
+      let best = null,
+        bd = Infinity;
+      for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * Math.PI * 2,
+          x = o.x + Math.cos(a) * 75,
+          y = o.y + Math.sin(a) * 75;
+        const near = civ.reduce((n, [cx, cy]) => n + (Math.hypot(cx - x, cy - y) < 60 ? 1 : 0), 0);
+        if (near < bd && snapPlacement(ctx(), 'decoy', x, y).ok) {
+          bd = near;
+          best = [x, y];
+        }
+      }
+      if (!best || !tryAt('decoy', best[0], best[1])) continue;
+      const d = placements[placements.length - 1];
+      if (allowed.includes('mines')) ring('mines', d.x, d.y, 14, 2);
     }
   }
   // The street-closing plan closes first and guards with what's left, so its closures are never priced out.

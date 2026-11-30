@@ -132,6 +132,40 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .bands i { width: 9px; height: 9px; border: 1.5px solid currentColor; display: block; }
 .bands i.on { background: currentColor; }
 .brief { right: calc(var(--s4) + var(--safe-r)); top: calc(var(--s4) + var(--safe-t)); width: min(440px, 44vw); max-height: calc(100% - 2 * var(--s4) - var(--safe-t) - var(--safe-b)); }
+/* County watch: a sketch map of the county, pencilled roads, towns ringed in red as they get worse. */
+.county { left: calc(var(--s4) + var(--safe-l)); top: calc(var(--s4) + var(--safe-t)); width: min(420px, 40vw); max-height: calc(100% - 2 * var(--s4) - var(--safe-t) - var(--safe-b)); }
+.county .night { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); margin: 0 0 var(--s2); }
+.county .night b { font: 700 var(--t20)/1.1 var(--f-ui); }
+.county .night span { font: 400 var(--t14) var(--f-mono); color: var(--graphite); }
+.county .over { margin: 0 0 var(--s2); font-size: var(--t14); line-height: 1.45; }
+.countymap { display: block; width: 100%; height: auto; border: 1.5px solid var(--ink); background: var(--paper); margin-bottom: var(--s3); }
+.countymap .river { fill: none; stroke: var(--water); stroke-width: 2.4; stroke-linecap: round; }
+.countymap .road { stroke: var(--graphite); stroke-width: .45; stroke-dasharray: 1.4 1; }
+.countymap .road.hot { stroke: var(--infection); }
+.countymap .town { cursor: pointer; outline: none; }
+.countymap .town .pick { fill: transparent; }
+.countymap .town:hover .pick, .countymap .town:focus-visible .pick { fill: color-mix(in srgb, var(--marker) 50%, transparent); }
+.countymap .town.on .pick { fill: var(--marker); }
+.countymap .town .box { fill: var(--paper); stroke: var(--ink); stroke-width: .7; }
+.countymap .town .ring { fill: none; stroke: var(--infection); stroke-width: .7; }
+.countymap .town.lv2 .box { fill: color-mix(in srgb, var(--infection) 30%, var(--paper)); }
+.countymap .town.lv3 .box { fill: var(--infection); stroke: var(--infection); }
+.countymap .town .cross { stroke: var(--paper); stroke-width: .8; }
+.countymap .town .tick { fill: none; stroke: var(--safe); stroke-width: .9; }
+/* Label size is set in map units on the text itself (3.3 of the map's 100). */
+.countymap .town .name { font-family: var(--f-ui); font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: .8; }
+.countymap .town.lv3 .name { fill: var(--infection); }
+.overnight h3 { margin: 0 0 4px; }
+.overnight ul { list-style: none; margin: 0 0 var(--s3); padding: 0; font: 400 var(--t14)/1.4 var(--f-mono); }
+.overnight li { padding: 3px 0 3px var(--s3); border-left: 3px solid var(--graphite); margin-bottom: 2px; }
+.overnight li.bad { border-left-color: var(--infection); }
+.overnight li.good { border-left-color: var(--safe); }
+.overnight li.warn { border-left-color: var(--marker); }
+.county .back-row { align-items: center; }
+.brief.watch .level { display: inline-block; font: 700 var(--t12)/1 var(--f-ui); text-transform: uppercase; letter-spacing: .08em; border: 2px solid currentColor; padding: 4px 8px 2px; margin-bottom: var(--s3); transform: rotate(-1.5deg); }
+.brief.watch .level.lv0 { color: var(--graphite); }
+.brief.watch .level.lv1, .brief.watch .level.lv2, .brief.watch .level.lv3 { color: var(--infection); }
+.store-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: var(--s2); }
 /* Read first, then act: the button follows the briefing and stays in reach at the foot of the sheet. */
 .brief .primary-row { position: sticky; bottom: calc(-1 * var(--s4)); background: var(--paper); margin: var(--s3) calc(-1 * var(--s4)) calc(-1 * var(--s4)); padding: var(--s3) var(--s4); border-top: 1.5px solid var(--ink); }
 .brief p.typed { font: 400 var(--t14)/1.5 var(--f-mono); margin: 0 0 var(--s4); min-height: 3em; }
@@ -435,6 +469,11 @@ textarea { padding: var(--s2) var(--s3); min-height: 70px; resize: vertical; fon
   .brief { left: calc(var(--s2) + var(--safe-l)); right: calc(var(--s2) + var(--safe-r)); top: auto; bottom: calc(var(--s2) + var(--safe-b)); width: auto; max-height: 52%; }
   .brief .primary-row { bottom: calc(-1 * var(--s2)); margin: var(--s3) calc(-1 * var(--s2)) calc(-1 * var(--s2)); padding: var(--s2); }
   .report { left: calc(var(--s2) + var(--safe-l)); right: calc(var(--s2) + var(--safe-r)); top: auto; bottom: calc(var(--s2) + var(--safe-b)); width: auto; max-height: 62%; }
+  .county { left: calc(var(--s2) + var(--safe-l)); right: calc(var(--s2) + var(--safe-r)); top: calc(var(--s2) + var(--safe-t)); width: auto; max-height: 46%; }
+  .county .sheet-body { padding: var(--s2); }
+  .county .note { display: none; }
+  .countymap { margin-bottom: var(--s2); }
+  .brief.watch { max-height: calc(54% - 3 * var(--s2)); }
   .boxes { grid-template-columns: repeat(4, 1fr); }
   .box.w3 { grid-column: span 2; } .box.w6 { grid-column: span 4; }
   .stamp { font-size: var(--t32); }
@@ -486,6 +525,10 @@ textarea { padding: var(--s2) var(--s3); min-height: 70px; resize: vertical; fon
   .files .case.locked .seal { font: 700 var(--t12)/1 var(--f-ui); text-transform: uppercase; letter-spacing: .06em; }
   .brief { width: min(420px, 50vw); left: calc(var(--s2) + var(--safe-l)); right: auto; top: calc(var(--s2) + var(--safe-t) + 118px); bottom: calc(var(--s2) + var(--safe-b)); max-height: none; }
   .brief.any { top: calc(var(--s2) + var(--safe-t)); }
+  .county { top: calc(var(--s2) + var(--safe-t)); bottom: calc(var(--s2) + var(--safe-b)); left: calc(var(--s2) + var(--safe-l)); width: min(400px, 47vw); max-height: none; }
+  .county .sheet-body { padding: var(--s2); }
+  .county .note { display: none; }
+  .brief.watch { left: auto; right: calc(var(--s2) + var(--safe-r)); top: calc(var(--s2) + var(--safe-t)); width: min(400px, 47vw); }
   .brief .primary-row { bottom: calc(-1 * var(--s2)); margin: var(--s3) calc(-1 * var(--s2)) calc(-1 * var(--s2)); padding: var(--s2); }
   .report { width: min(460px, 56vw); top: calc(var(--s2) + var(--safe-t)); bottom: calc(var(--s2) + var(--safe-b)); right: calc(var(--s2) + var(--safe-r)); }
   .stamp { font-size: var(--t32); }

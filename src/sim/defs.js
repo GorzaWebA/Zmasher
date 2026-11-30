@@ -52,8 +52,15 @@ export const UNITS = {
   shelter: { cost: 260, place: 'roof', hp: 2400, doorBash: 0.6, capacity: 95, frame: 'square' },
   barricade: { cost: 70, place: 'span', hp: 380, maxSpan: 44, frame: 'square' },
   gate: { cost: 135, place: 'span', hp: 300, maxSpan: 44, frame: 'square' },
+  // A landing pad on open ground. People wait beside it in the open; a helicopter takes up to `lift` of them
+  // away every `every` seconds, the first `first` seconds after the siren. Those lifted are safe for good.
+  evac: { cost: 300, place: 'street', hp: 900, capacity: 30, lift: 20, first: 45, every: 55, noise: 110, frame: 'square' },
+  // A loudspeaker on a pole. From the siren until `life` runs out it draws every case within `pull` that isn't
+  // already at someone's throat, and the rest prefer it to a person up to `lead` further away. A pole is hard to
+  // get at: it takes `bashMul` of the usual knocking, so a small group mills round it and a horde brings it down.
+  decoy: { cost: 150, place: 'street', hp: 900, bashMul: 0.3, life: 60, pull: 64, lead: 60, frame: 'square' },
 };
-export const UNIT_ORDER = ['shelter', 'wardens', 'longwatch', 'hotbox', 'mortar', 'barricade', 'gate', 'mines', 'charge'];
+export const UNIT_ORDER = ['shelter', 'evac', 'wardens', 'longwatch', 'hotbox', 'mortar', 'barricade', 'gate', 'mines', 'charge', 'decoy'];
 
 export const ABILITIES = {
   lowpass: { charges: 1, cooldown: 50, delay: 3.6, length: 170, bombs: 8, blast: 15, dmg: 320, aim: 'line' },

@@ -90,6 +90,10 @@ export class Effects {
         case 'overheat':
           this.spawn('pulse', e.x, e.y, 0.5, { r: 10 });
           break;
+        case 'lift':
+          this.spawn('heli', e.x, e.y, 5, {});
+          this.spawn('pulse', e.x, e.y, 1.4, { r: 22 });
+          break;
       }
     }
   }
@@ -194,6 +198,33 @@ export class Effects {
           ctx.strokeStyle = rgba(PAL.ink, TINT.half * (1 - k));
           ctx.lineWidth = px;
           ctx.stroke();
+          break;
+        }
+        case 'heli': {
+          // In from the north-east, down on the pad, out to the north-west.
+          const inn = Math.min(1, k / 0.3),
+            out = Math.max(0, (k - 0.7) / 0.3);
+          const hx = q.x + 70 * (1 - easeOut(inn)) - 70 * out * out,
+            hy = q.y - 70 * (1 - easeOut(inn)) - 70 * out * out;
+          const ang = out > 0 ? Math.atan2(-1, -1) : Math.atan2(1, -1);
+          const a = q.t * 28;
+          ctx.beginPath();
+          ctx.arc(hx, hy, 9, 0, Math.PI * 2);
+          ctx.strokeStyle = rgba(PAL.ink, TINT.half);
+          ctx.lineWidth = px;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(hx + Math.cos(a) * 9, hy + Math.sin(a) * 9);
+          ctx.lineTo(hx - Math.cos(a) * 9, hy - Math.sin(a) * 9);
+          ctx.moveTo(hx, hy);
+          ctx.lineTo(hx - Math.cos(ang) * 12, hy - Math.sin(ang) * 12);
+          ctx.strokeStyle = PAL.ink;
+          ctx.lineWidth = Math.max(1, px * 1.6);
+          ctx.stroke();
+          ctx.fillStyle = PAL.safe;
+          ctx.beginPath();
+          ctx.arc(hx, hy, 3, 0, Math.PI * 2);
+          ctx.fill();
           break;
         }
         case 'pulse': {

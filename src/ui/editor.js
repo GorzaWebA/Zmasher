@@ -98,9 +98,9 @@ export class EditorScreen {
       }),
     );
     const body = [
-      h('h4', null, '§4.1 ' + t('ed.tools')),
+      h('h4', null, '§5.1 ' + t('ed.tools')),
       grid2,
-      h('h4', null, '§4.2 ' + t('ed.city')),
+      h('h4', null, '§5.2 ' + t('ed.city')),
       h('div.field', null, h('label', null, t('ed.name')), name),
       h('div.field', null, h('label', null, t('ed.seed')), seed),
       h(
@@ -117,11 +117,11 @@ export class EditorScreen {
           this.rebuild(true);
         }),
       ),
-      h('h4', null, '§4.3 ' + t('ed.mission')),
+      h('h4', null, '§5.3 ' + t('ed.mission')),
       h('div.field', null, h('label', null, t('ed.population')), num('population', 50, 2000, 10)),
       h('div.field', null, h('label', null, t('ed.budget')), num('budget', 200, 9000, 5)),
       h('div.field', null, h('label', null, t('ed.minutes')), num('timeLimit', 2, 12, 1)),
-      h('h4', null, '§4.4 ' + t('ed.file')),
+      h('h4', null, '§5.4 ' + t('ed.file')),
       h(
         'div.grid2',
         null,
@@ -135,7 +135,7 @@ export class EditorScreen {
         button(t('files.back'), () => this.app.toCover(), { cls: 'ghost' }),
       ),
     ];
-    this.el = sheet({ cls: 'ed-tools', sec: '§4', title: t('ed.title'), body });
+    this.el = sheet({ cls: 'ed-tools', sec: '§5', title: t('ed.title'), body });
     this.hint = h('div.ed-hint');
     ui().append(this.el, this.hint);
     this.setTool(this.tool);

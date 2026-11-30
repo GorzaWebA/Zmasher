@@ -648,8 +648,14 @@ export class Renderer {
         ctx.fillRect(u.x - w / 2 - this.px(5), u.y - size / 2 - this.px(5), w + this.px(10), size + this.px(10));
         if (u.range) this.rangeRing(u.x, u.y, u.range, UNITS[u.type].minRange);
       }
-      drawSymbol(ctx, u.type, u.x, u.y, size, { owner: u.owner, hatch: u.hot, ink: u.flash > 0 ? PAL.infection : undefined });
-      if (u.type === 'shelter' && u.cap) tags.push([u, size]);
+      if (u.type === 'evac') this.drawPad(u, size, view);
+      if (u.type === 'decoy') this.drawDecoy(u, size);
+      drawSymbol(ctx, u.type, u.x, u.y, size, {
+        owner: u.owner,
+        hatch: u.hot || u.spent,
+        ink: u.flash > 0 ? PAL.infection : u.spent ? PAL.graphite : undefined,
+      });
+      if ((u.type === 'shelter' || u.type === 'evac') && u.cap) tags.push([u, size]);
       if (u.hp != null && u.maxHp && u.hp < u.maxHp && u.type !== 'charge') {
         const w = size * 1.2,
           k = Math.max(0, u.hp / u.maxHp);
@@ -680,6 +686,58 @@ export class Renderer {
           [0, below * 2],
         ],
       );
+    }
+  }
+
+  // People waiting at a landing pad stand round it in the open, and a clock face around the pad fills
+  // toward the next helicopter.
+  drawPad(u, size, view) {
+    const { ctx } = this;
+    const R = size * 0.72;
+    if (u.occ > 0) {
+      const p = new Path2D();
+      for (let k = 0; k < u.occ; k++) {
+        const ring = k < 14 ? 0 : 1,
+          m = ring ? Math.max(1, u.occ - 14) : Math.min(u.occ, 14),
+          j = ring ? k - 14 : k;
+        const a = (j / m) * TAU + ring * 0.2,
+          r = R + this.px(4) + ring * this.px(4.5);
+        const x = u.x + Math.cos(a) * r,
+          y = u.y + Math.sin(a) * r;
+        p.moveTo(x + 1.5, y);
+        p.arc(x, y, 1.5, 0, TAU);
+      }
+      ctx.fillStyle = PAL.paper;
+      ctx.fill(p);
+      ctx.strokeStyle = PAL.ink;
+      ctx.lineWidth = this.px(1);
+      ctx.stroke(p);
+    }
+    if (u.nextLift != null && view.clock != null) {
+      const def = UNITS.evac,
+        wait = u.nextLift - view.clock,
+        span = u.nextLift === def.first ? def.first : def.every;
+      const k = Math.max(0, Math.min(1, 1 - wait / span));
+      ctx.beginPath();
+      ctx.arc(u.x, u.y, R, -Math.PI / 2, -Math.PI / 2 + k * TAU);
+      ctx.strokeStyle = PAL.safe;
+      ctx.lineWidth = this.px(2.5);
+      ctx.stroke();
+    }
+  }
+
+  // A sounding decoy throws rings out to the edge of what it pulls in.
+  drawDecoy(u, size) {
+    if (u.spent || u.until == null) return;
+    const { ctx } = this;
+    const pull = UNITS.decoy.pull;
+    for (let j = 0; j < 3; j++) {
+      const k = this.reduced ? (j + 1) / 3 : (this.time * 0.5 + j / 3) % 1;
+      ctx.beginPath();
+      ctx.arc(u.x, u.y, size * 0.6 + (pull - size * 0.6) * k, 0, TAU);
+      ctx.strokeStyle = rgba(PAL.ink, TINT.half * (1 - k));
+      ctx.lineWidth = this.px(1.2);
+      ctx.stroke();
     }
   }
 

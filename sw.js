@@ -1,5 +1,5 @@
 // Cache-first for the app shell so the binder opens offline. Bump VERSION when files change.
-const VERSION = 'zm-8';
+const VERSION = 'zm-9';
 const SHELL = [
   './',
   'index.html',
@@ -33,6 +33,7 @@ const SHELL = [
   'src/game/campaign.js',
   'src/game/save.js',
   'src/game/session.js',
+  'src/game/watch.js',
   'src/i18n/i18n.js',
   'src/i18n/en.js',
   'src/i18n/pl.js',
@@ -62,6 +63,7 @@ const SHELL = [
   'src/ui/game.js',
   'src/ui/menus.js',
   'src/ui/results.js',
+  'src/ui/watch.js',
 ];
 
 self.addEventListener('install', e => {

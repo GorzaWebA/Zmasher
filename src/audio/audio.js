@@ -381,6 +381,38 @@ export class Audio {
     this.duckMusic(0.5, 0.4);
   }
 
+  // A helicopter: low noise chopped by the blades, swelling in and fading out over a few seconds.
+  chop(pan = 0, dist = 0) {
+    if (!this.ok()) return;
+    const ctx = this.ctx,
+      t = ctx.currentTime,
+      len = 4.5;
+    const v = Math.max(0.1, 1 - dist) * 0.5;
+    const n = this.noise(this.brown);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 420;
+    const blades = ctx.createGain();
+    blades.gain.value = 0.5;
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 11;
+    const depth = ctx.createGain();
+    depth.gain.value = 0.5;
+    lfo.connect(depth);
+    depth.connect(blades.gain);
+    const g = ctx.createGain(),
+      p = this.panner(pan);
+    this.chain(n, lp, blades, g, p, this.sfx);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v, t + 1.2);
+    g.gain.setValueAtTime(v, t + len - 1.6);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    n.start(t, n._offset);
+    n.stop(t + len + 0.1);
+    lfo.start(t);
+    lfo.stop(t + len + 0.1);
+  }
+
   // Radio: every call-in opens with a squelch and a chirp.
   radio() {
     if (!this.ok()) return;
