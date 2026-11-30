@@ -56,6 +56,8 @@ It started at 24 every 50 s. With that, the `airlift` planner won five Kesby nig
 
 It started at 75 s with a 90 m lead, and with it the `airlift` plan (decoys ringed with mines, nothing else new) won six Lisby-on-Wend nights in eight against a best of three for every other planner. At 60 s and 60 m it wins three; at 50 s and 45 m, one. On Kesby Junction, with the earlier numbers, taking out the decoys lost all three test nights (36% alive on average), taking out the landing grounds lost all three (35%), and taking out the call-ins won one (58%): each part matters and none wins alone. A person may still find the combination too easy; the first thing to try is a shorter horn, not a higher price.
 
+With both units at their final numbers, `notes/balance.txt` has `airlift` winning three nights in eight on each of Lisby-on-Wend, Kesby Junction, Marrowgate and Rookhythe Heights and one on Greater Wendmouth: level with or a little ahead of the best other planner on each town, not the runaway it was.
+
 ## County watch (simulated)
 
 Nine towns, ten nights, five fallen to lose. A town not visited goes up one level a night, so a report left twice falls. A fallen town gives each quiet neighbour a 30% chance of a first report each night, and there's a 45% chance of a new report somewhere (certain if nothing is reported). A commended night clears the reports next door.
